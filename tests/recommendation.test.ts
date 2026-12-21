@@ -55,8 +55,11 @@ describe("Rumus rekomendasi order", () => {
   });
 
   it("label keyakinan & fallback konsisten", () => {
+    expect(confidenceLabel(0.95)).toBe("Tinggi");
     expect(confidenceLabel(0.85)).toBe("Tinggi");
-    expect(confidenceLabel(0.65)).toBe("Sedang");
+    expect(confidenceLabel(0.75)).toBe("Sedang");
+    expect(confidenceLabel(0.7)).toBe("Sedang");
+    expect(confidenceLabel(0.69)).toBe("Rendah");
     expect(confidenceLabel(0.45)).toBe("Rendah");
     expect(FALLBACK_LABEL).toBe("Estimasi Sederhana");
   });
