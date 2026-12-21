@@ -451,7 +451,7 @@ npm run build                # production build
 
 ## Tahap 10 — Perbaikan Lanjutan (Audit Sisa Kesalahan)
 
-**Commit:** `fix: resolve stale-session redirect loop and empty-history edge cases` (lihat `git log`)
+**Commit:** `46c8f64` (`fix: resolve stale-session redirect loop and empty-history edge cases`)
 
 Setelah aplikasi berjalan, dilakukan audit ulang terhadap sisa masalah kecil yang sempat muncul di log pengujian/observasi. Lima hal diperbaiki:
 
