@@ -1,0 +1,773 @@
+{
+  "model_version": "shelfready-gbr-20261221",
+  "model_type": "HistGradientBoostingRegressor",
+  "trained_at": "2026-12-21T11:21:28.106892+00:00",
+  "dataset": {
+    "rows_sales_logs": 175200,
+    "series_count": 480,
+    "date_min": "2025-12-22",
+    "date_max": "2026-12-21",
+    "split_date": "2026-10-10",
+    "train_start": "2026-01-18",
+    "train_end": "2026-10-02",
+    "test_start": "2026-10-10",
+    "test_end": "2026-12-14",
+    "training_rows": 123840,
+    "testing_rows": 31680,
+    "purged_rows": 3360
+  },
+  "metrics": {
+    "mae": 2.8795,
+    "mape": 5.9694,
+    "wape": 5.8084,
+    "baseline_mae": 4.0208,
+    "baseline_mape": 8.0123,
+    "baseline_wape": 8.1107,
+    "improvement_pct": 25.5,
+    "target_improvement_pct": 20.0,
+    "target_achieved": true
+  },
+  "candidate_results": [
+    {
+      "label": "HistGradientBoostingRegressor",
+      "mae": 2.8795,
+      "mape": 5.9694,
+      "wape": 5.8084,
+      "train_seconds": 30.0
+    },
+    {
+      "label": "RandomForestRegressor",
+      "mae": 2.9787,
+      "mape": 6.0978,
+      "wape": 6.0085,
+      "train_seconds": 12.1
+    }
+  ],
+  "by_retailer_type": [
+    {
+      "retailer_type": "warung",
+      "rows": 15048,
+      "mae": 2.1714,
+      "mape": 6.0431,
+      "wape": 5.8106,
+      "baseline_mape": 8.2331,
+      "baseline_mae": 3.0184,
+      "baseline_wape": 8.0771,
+      "improvement_pct": 26.6
+    },
+    {
+      "retailer_type": "minimarket",
+      "rows": 9504,
+      "mae": 4.7178,
+      "mape": 6.0795,
+      "wape": 5.9414,
+      "baseline_mape": 8.7318,
+      "baseline_mae": 6.9262,
+      "baseline_wape": 8.7226,
+      "improvement_pct": 30.38
+    },
+    {
+      "retailer_type": "restoran",
+      "rows": 7128,
+      "mae": 1.923,
+      "mape": 5.6671,
+      "wape": 5.4072,
+      "baseline_mape": 6.587,
+      "baseline_mae": 2.2632,
+      "baseline_wape": 6.3637,
+      "improvement_pct": 13.97
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "ma_28",
+      "importance": 0.8989
+    },
+    {
+      "feature": "month_end_days_next7",
+      "importance": 0.04432
+    },
+    {
+      "feature": "ma_7",
+      "importance": 0.0083
+    },
+    {
+      "feature": "lag_7",
+      "importance": 0.00648
+    },
+    {
+      "feature": "lag_1",
+      "importance": 0.00647
+    },
+    {
+      "feature": "stock_ratio",
+      "importance": 0.00574
+    },
+    {
+      "feature": "payday_uplift_next7",
+      "importance": 0.00533
+    },
+    {
+      "feature": "lag_14",
+      "importance": 0.00503
+    },
+    {
+      "feature": "promo_last7",
+      "importance": 0.00383
+    },
+    {
+      "feature": "dow_target",
+      "importance": 0.00333
+    },
+    {
+      "feature": "promo_today",
+      "importance": 0.00299
+    },
+    {
+      "feature": "trend_ratio",
+      "importance": 0.00226
+    },
+    {
+      "feature": "type_restoran",
+      "importance": 0.00186
+    },
+    {
+      "feature": "cat_water",
+      "importance": 0.00175
+    },
+    {
+      "feature": "is_month_end_target",
+      "importance": 0.00093
+    },
+    {
+      "feature": "type_minimarket",
+      "importance": 0.00085
+    },
+    {
+      "feature": "cat_sprite",
+      "importance": 0.00077
+    },
+    {
+      "feature": "cat_fanta",
+      "importance": 0.00044
+    },
+    {
+      "feature": "cat_cola",
+      "importance": 0.0003
+    },
+    {
+      "feature": "type_warung",
+      "importance": 0.00011
+    },
+    {
+      "feature": "units_per_case",
+      "importance": 1e-05
+    },
+    {
+      "feature": "is_weekend_target",
+      "importance": 0.0
+    },
+    {
+      "feature": "month_target",
+      "importance": 0.0
+    },
+    {
+      "feature": "holiday_count_next7",
+      "importance": 0.0
+    },
+    {
+      "feature": "max_holiday_weight_next7",
+      "importance": 0.0
+    },
+    {
+      "feature": "is_lebaran_next7",
+      "importance": 0.0
+    }
+  ],
+  "series_curve": [
+    {
+      "date": "2026-10-10",
+      "actual": 22774.0,
+      "predicted": 22940.7,
+      "baseline": 23523.0
+    },
+    {
+      "date": "2026-10-11",
+      "actual": 22764.0,
+      "predicted": 22926.0,
+      "baseline": 23517.5
+    },
+    {
+      "date": "2026-10-12",
+      "actual": 22769.0,
+      "predicted": 22824.5,
+      "baseline": 23469.2
+    },
+    {
+      "date": "2026-10-13",
+      "actual": 22763.0,
+      "predicted": 22671.6,
+      "baseline": 23424.8
+    },
+    {
+      "date": "2026-10-14",
+      "actual": 22599.0,
+      "predicted": 22396.2,
+      "baseline": 23462.8
+    },
+    {
+      "date": "2026-10-15",
+      "actual": 22463.0,
+      "predicted": 22271.3,
+      "baseline": 23482.2
+    },
+    {
+      "date": "2026-10-16",
+      "actual": 22240.0,
+      "predicted": 22340.8,
+      "baseline": 23503.0
+    },
+    {
+      "date": "2026-10-17",
+      "actual": 22189.0,
+      "predicted": 22195.6,
+      "baseline": 23521.8
+    },
+    {
+      "date": "2026-10-18",
+      "actual": 23094.0,
+      "predicted": 23194.3,
+      "baseline": 23526.2
+    },
+    {
+      "date": "2026-10-19",
+      "actual": 23771.0,
+      "predicted": 24040.4,
+      "baseline": 23529.2
+    },
+    {
+      "date": "2026-10-20",
+      "actual": 24436.0,
+      "predicted": 24919.7,
+      "baseline": 23527.2
+    },
+    {
+      "date": "2026-10-21",
+      "actual": 25187.0,
+      "predicted": 25569.0,
+      "baseline": 23532.0
+    },
+    {
+      "date": "2026-10-22",
+      "actual": 26052.0,
+      "predicted": 26236.6,
+      "baseline": 23514.0
+    },
+    {
+      "date": "2026-10-23",
+      "actual": 26865.0,
+      "predicted": 26951.3,
+      "baseline": 23272.5
+    },
+    {
+      "date": "2026-10-24",
+      "actual": 27331.0,
+      "predicted": 27917.3,
+      "baseline": 23010.0
+    },
+    {
+      "date": "2026-10-25",
+      "actual": 26595.0,
+      "predicted": 26749.8,
+      "baseline": 23008.5
+    },
+    {
+      "date": "2026-10-26",
+      "actual": 25992.0,
+      "predicted": 26159.9,
+      "baseline": 23024.2
+    },
+    {
+      "date": "2026-10-27",
+      "actual": 25250.0,
+      "predicted": 25540.6,
+      "baseline": 23099.8
+    },
+    {
+      "date": "2026-10-28",
+      "actual": 24595.0,
+      "predicted": 24585.4,
+      "baseline": 23128.8
+    },
+    {
+      "date": "2026-10-29",
+      "actual": 23882.0,
+      "predicted": 23677.6,
+      "baseline": 23336.2
+    },
+    {
+      "date": "2026-10-30",
+      "actual": 23375.0,
+      "predicted": 22938.1,
+      "baseline": 23461.8
+    },
+    {
+      "date": "2026-10-31",
+      "actual": 23019.0,
+      "predicted": 22117.6,
+      "baseline": 23582.5
+    },
+    {
+      "date": "2026-11-01",
+      "actual": 23003.0,
+      "predicted": 22240.3,
+      "baseline": 23632.2
+    },
+    {
+      "date": "2026-11-02",
+      "actual": 22977.0,
+      "predicted": 22214.7,
+      "baseline": 23658.0
+    },
+    {
+      "date": "2026-11-03",
+      "actual": 23080.0,
+      "predicted": 22269.3,
+      "baseline": 23661.2
+    },
+    {
+      "date": "2026-11-04",
+      "actual": 23016.0,
+      "predicted": 22542.0,
+      "baseline": 23734.5
+    },
+    {
+      "date": "2026-11-05",
+      "actual": 22972.0,
+      "predicted": 22603.6,
+      "baseline": 23770.5
+    },
+    {
+      "date": "2026-11-06",
+      "actual": 22877.0,
+      "predicted": 22702.5,
+      "baseline": 23807.5
+    },
+    {
+      "date": "2026-11-07",
+      "actual": 23064.0,
+      "predicted": 22698.5,
+      "baseline": 23828.2
+    },
+    {
+      "date": "2026-11-08",
+      "actual": 23199.0,
+      "predicted": 23082.5,
+      "baseline": 23864.0
+    },
+    {
+      "date": "2026-11-09",
+      "actual": 23186.0,
+      "predicted": 23185.1,
+      "baseline": 23877.2
+    },
+    {
+      "date": "2026-11-10",
+      "actual": 23156.0,
+      "predicted": 23144.7,
+      "baseline": 23882.2
+    },
+    {
+      "date": "2026-11-11",
+      "actual": 23166.0,
+      "predicted": 23062.4,
+      "baseline": 23849.2
+    },
+    {
+      "date": "2026-11-12",
+      "actual": 23208.0,
+      "predicted": 23042.9,
+      "baseline": 23842.2
+    },
+    {
+      "date": "2026-11-13",
+      "actual": 23291.0,
+      "predicted": 23238.6,
+      "baseline": 23839.2
+    },
+    {
+      "date": "2026-11-14",
+      "actual": 23216.0,
+      "predicted": 22861.4,
+      "baseline": 23900.8
+    },
+    {
+      "date": "2026-11-15",
+      "actual": 23051.0,
+      "predicted": 22616.2,
+      "baseline": 23972.8
+    },
+    {
+      "date": "2026-11-16",
+      "actual": 23097.0,
+      "predicted": 22514.7,
+      "baseline": 23981.5
+    },
+    {
+      "date": "2026-11-17",
+      "actual": 23099.0,
+      "predicted": 22518.1,
+      "baseline": 23980.5
+    },
+    {
+      "date": "2026-11-18",
+      "actual": 23787.0,
+      "predicted": 23474.6,
+      "baseline": 23991.0
+    },
+    {
+      "date": "2026-11-19",
+      "actual": 24441.0,
+      "predicted": 24639.3,
+      "baseline": 24028.5
+    },
+    {
+      "date": "2026-11-20",
+      "actual": 25191.0,
+      "predicted": 25450.5,
+      "baseline": 24102.0
+    },
+    {
+      "date": "2026-11-21",
+      "actual": 26088.0,
+      "predicted": 26126.6,
+      "baseline": 24157.5
+    },
+    {
+      "date": "2026-11-22",
+      "actual": 26926.0,
+      "predicted": 26909.6,
+      "baseline": 23962.0
+    },
+    {
+      "date": "2026-11-23",
+      "actual": 27136.0,
+      "predicted": 27259.5,
+      "baseline": 23813.0
+    },
+    {
+      "date": "2026-11-24",
+      "actual": 26961.0,
+      "predicted": 26855.5,
+      "baseline": 23646.2
+    },
+    {
+      "date": "2026-11-25",
+      "actual": 26072.0,
+      "predicted": 26734.5,
+      "baseline": 23641.0
+    },
+    {
+      "date": "2026-11-26",
+      "actual": 25394.0,
+      "predicted": 25918.8,
+      "baseline": 23625.8
+    },
+    {
+      "date": "2026-11-27",
+      "actual": 24633.0,
+      "predicted": 24860.4,
+      "baseline": 23683.5
+    },
+    {
+      "date": "2026-11-28",
+      "actual": 23666.0,
+      "predicted": 23809.6,
+      "baseline": 23846.8
+    },
+    {
+      "date": "2026-11-29",
+      "actual": 22907.0,
+      "predicted": 23072.0,
+      "baseline": 24044.8
+    },
+    {
+      "date": "2026-11-30",
+      "actual": 22744.0,
+      "predicted": 22339.1,
+      "baseline": 24099.0
+    },
+    {
+      "date": "2026-12-01",
+      "actual": 23006.0,
+      "predicted": 22664.4,
+      "baseline": 24074.0
+    },
+    {
+      "date": "2026-12-02",
+      "actual": 23167.0,
+      "predicted": 22554.6,
+      "baseline": 24010.2
+    },
+    {
+      "date": "2026-12-03",
+      "actual": 23030.0,
+      "predicted": 22730.5,
+      "baseline": 24003.8
+    },
+    {
+      "date": "2026-12-04",
+      "actual": 22950.0,
+      "predicted": 22836.7,
+      "baseline": 23998.0
+    },
+    {
+      "date": "2026-12-05",
+      "actual": 22873.0,
+      "predicted": 22767.1,
+      "baseline": 24008.5
+    },
+    {
+      "date": "2026-12-06",
+      "actual": 22715.0,
+      "predicted": 22897.0,
+      "baseline": 24020.8
+    },
+    {
+      "date": "2026-12-07",
+      "actual": 22800.0,
+      "predicted": 22942.3,
+      "baseline": 24040.8
+    },
+    {
+      "date": "2026-12-08",
+      "actual": 22932.0,
+      "predicted": 23186.3,
+      "baseline": 24055.5
+    },
+    {
+      "date": "2026-12-09",
+      "actual": 22958.0,
+      "predicted": 23150.0,
+      "baseline": 24048.0
+    },
+    {
+      "date": "2026-12-10",
+      "actual": 23028.0,
+      "predicted": 23136.5,
+      "baseline": 24018.2
+    },
+    {
+      "date": "2026-12-11",
+      "actual": 22886.0,
+      "predicted": 23198.2,
+      "baseline": 24016.2
+    },
+    {
+      "date": "2026-12-12",
+      "actual": 22881.0,
+      "predicted": 23195.2,
+      "baseline": 23960.8
+    },
+    {
+      "date": "2026-12-13",
+      "actual": 23284.0,
+      "predicted": 23204.3,
+      "baseline": 23899.8
+    },
+    {
+      "date": "2026-12-14",
+      "actual": 23391.0,
+      "predicted": 22846.5,
+      "baseline": 23944.2
+    }
+  ],
+  "examples": {
+    "correct": [
+      {
+        "date": "2026-11-14",
+        "target_start": "2026-11-15",
+        "target_end": "2026-11-21",
+        "retailer_name": "Rumah Makan Padi Wangi",
+        "retailer_type": "restoran",
+        "area": "Tabanan",
+        "product_name": "Coca-Cola Zero Sugar",
+        "sku": "CC-ZRO-250K",
+        "actual": 16.0,
+        "predicted": 16.0,
+        "baseline": 16.2,
+        "abs_error": 0.0,
+        "error_pct": 0.0
+      },
+      {
+        "date": "2026-12-09",
+        "target_start": "2026-12-10",
+        "target_end": "2026-12-16",
+        "retailer_name": "Rumah Makan Gunung Sari",
+        "retailer_type": "restoran",
+        "area": "Gianyar",
+        "product_name": "Fanta Orange",
+        "sku": "FAN-ORG-390B",
+        "actual": 26.0,
+        "predicted": 26.0,
+        "baseline": 26.0,
+        "abs_error": 0.0,
+        "error_pct": 0.0
+      },
+      {
+        "date": "2026-10-21",
+        "target_start": "2026-10-22",
+        "target_end": "2026-10-28",
+        "retailer_name": "Warung Taman Sari",
+        "retailer_type": "warung",
+        "area": "Denpasar",
+        "product_name": "Air Mineral",
+        "sku": "AQU-600B",
+        "actual": 66.0,
+        "predicted": 66.1,
+        "baseline": 61.8,
+        "abs_error": 0.1,
+        "error_pct": 0.1
+      },
+      {
+        "date": "2026-11-14",
+        "target_start": "2026-11-15",
+        "target_end": "2026-11-21",
+        "retailer_name": "Warung Surya Kencana",
+        "retailer_type": "warung",
+        "area": "Denpasar",
+        "product_name": "Coca-Cola Zero Sugar",
+        "sku": "CC-ZRO-390B",
+        "actual": 26.0,
+        "predicted": 26.1,
+        "baseline": 27.0,
+        "abs_error": 0.1,
+        "error_pct": 0.2
+      },
+      {
+        "date": "2026-11-02",
+        "target_start": "2026-11-03",
+        "target_end": "2026-11-09",
+        "retailer_name": "Warung Sejuk Asri",
+        "retailer_type": "warung",
+        "area": "Tabanan",
+        "product_name": "Coca-Cola Zero Sugar",
+        "sku": "CC-ZRO-250K",
+        "actual": 15.0,
+        "predicted": 14.9,
+        "baseline": 15.8,
+        "abs_error": 0.1,
+        "error_pct": 0.5
+      },
+      {
+        "date": "2026-12-06",
+        "target_start": "2026-12-07",
+        "target_end": "2026-12-13",
+        "retailer_name": "Toko Kembar Jaya",
+        "retailer_type": "minimarket",
+        "area": "Denpasar",
+        "product_name": "Sprite",
+        "sku": "SPR-250K",
+        "actual": 76.0,
+        "predicted": 76.6,
+        "baseline": 80.0,
+        "abs_error": 0.6,
+        "error_pct": 0.8
+      }
+    ],
+    "wrong": [
+      {
+        "date": "2026-11-28",
+        "target_start": "2026-11-29",
+        "target_end": "2026-12-05",
+        "retailer_name": "Kedai Kopi Sudut Kota",
+        "retailer_type": "restoran",
+        "area": "Denpasar",
+        "product_name": "Fanta Orange",
+        "sku": "FAN-ORG-390B",
+        "actual": 12.0,
+        "predicted": 26.5,
+        "baseline": 31.5,
+        "abs_error": 14.5,
+        "error_pct": 121.1
+      },
+      {
+        "date": "2026-11-27",
+        "target_start": "2026-11-28",
+        "target_end": "2026-12-04",
+        "retailer_name": "Kedai Kopi Sudut Kota",
+        "retailer_type": "restoran",
+        "area": "Denpasar",
+        "product_name": "Fanta Orange",
+        "sku": "FAN-ORG-390B",
+        "actual": 16.0,
+        "predicted": 29.5,
+        "baseline": 30.8,
+        "abs_error": 13.5,
+        "error_pct": 84.2
+      },
+      {
+        "date": "2026-11-29",
+        "target_start": "2026-11-30",
+        "target_end": "2026-12-06",
+        "retailer_name": "Toko Pelangi Timur",
+        "retailer_type": "minimarket",
+        "area": "Gianyar",
+        "product_name": "Sprite",
+        "sku": "SPR-250K",
+        "actual": 49.0,
+        "predicted": 88.8,
+        "baseline": 92.2,
+        "abs_error": 39.8,
+        "error_pct": 81.3
+      },
+      {
+        "date": "2026-11-26",
+        "target_start": "2026-11-27",
+        "target_end": "2026-12-03",
+        "retailer_name": "Kedai Kopi Sudut Kota",
+        "retailer_type": "restoran",
+        "area": "Denpasar",
+        "product_name": "Fanta Orange",
+        "sku": "FAN-ORG-390B",
+        "actual": 17.0,
+        "predicted": 29.8,
+        "baseline": 30.2,
+        "abs_error": 12.8,
+        "error_pct": 75.1
+      },
+      {
+        "date": "2026-11-29",
+        "target_start": "2026-11-30",
+        "target_end": "2026-12-06",
+        "retailer_name": "Kedai Kopi Sudut Kota",
+        "retailer_type": "restoran",
+        "area": "Denpasar",
+        "product_name": "Fanta Orange",
+        "sku": "FAN-ORG-390B",
+        "actual": 18.0,
+        "predicted": 30.0,
+        "baseline": 30.2,
+        "abs_error": 12.0,
+        "error_pct": 66.5
+      },
+      {
+        "date": "2026-11-25",
+        "target_start": "2026-11-26",
+        "target_end": "2026-12-02",
+        "retailer_name": "Kedai Kopi Sudut Kota",
+        "retailer_type": "restoran",
+        "area": "Denpasar",
+        "product_name": "Fanta Orange",
+        "sku": "FAN-ORG-390B",
+        "actual": 19.0,
+        "predicted": 31.2,
+        "baseline": 30.0,
+        "abs_error": 12.2,
+        "error_pct": 64.2
+      }
+    ]
+  },
+  "target_definition": "Total penjualan 7 hari ke depan (t+1 s.d. t+7) per retailer-produk",
+  "split_method": "Time-based 80/20: 80% tanggal awal training, 20% tanggal akhir testing, purge 7 hari di sekitar batas split"
+}
