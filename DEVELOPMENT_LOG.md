@@ -554,7 +554,7 @@ Teks bahasa Inggris tersebut adalah paragraf deskripsi panjang di panel kiri hal
 
 ## Tahap 13 — Mode Demo Vercel Tanpa Database Eksternal
 
-**Commit:** `feat(demo): run on Vercel without external database via bundled SQLite snapshot` (lihat `git log`)
+**Commit:** `6ab80c4` (`feat(demo): run on Vercel without external database via bundled SQLite snapshot`) + `bb8aae7` (dokumentasi & prioritas database eksternal)
 
 ### Permintaan Pengguna
 > "kalo tanpa database bisa gak, karna ini cuma akun demo aja"
