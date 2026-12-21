@@ -496,7 +496,7 @@ Setelah aplikasi berjalan, dilakukan audit ulang terhadap sisa masalah kecil yan
 
 ## Tahap 11 — Penyegaran Halaman Login (Permintaan Pengguna)
 
-**Commit:** `style: refresh login page with three-account demo panel` (lihat `git log`)
+**Commit:** `c6ad001` (`style: refresh login page with three-account demo panel`)
 
 ### Permintaan
 > "A retailer ordering portal with AI-based order quantity recommendations. Predict demand seven days in advance from your sales history and store inventory—reduce out-of-stock and avoid overstocking. tolong hilangkan tulisan diatas dan tambahkan seperti gambar ini di halaman depan juga agar mudah dalam login (3 saja sesuai dengan yang di prompt sebelumnya)"
