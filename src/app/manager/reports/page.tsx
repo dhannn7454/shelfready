@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -31,7 +31,7 @@ function ReportsSkeleton() {
   return (
     <div>
       <Skeleton className="h-8 w-56" />
-      <Skeleton className="mt-2 h-4 w-96" />
+      <Skeleton className="mt-2 h-4 w-full max-w-96" />
       <Skeleton className="mt-6 h-24 w-full rounded-2xl" />
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <Skeleton className="h-44 rounded-2xl" />
@@ -63,55 +63,55 @@ export default function ManagerReportsPage() {
       baseline: "Tidak ada estimasi",
       actual: `${formatNumber(k.volume.units)} unit`,
       achieved: null,
-      note: `${formatNumber(k.volume.orders)} pesanan dihitung · nilai ${formatRupiah(k.volume.value)}`,
+      note: `${formatNumber(k.volume.orders)} pesanan dihitung Â· nilai ${formatRupiah(k.volume.value)}`,
     },
     {
       name: "Tingkat stockout",
-      target: `≤ ${formatPercent(k.stockout.target, 0)}`,
+      target: `â‰¤ ${formatPercent(k.stockout.target, 0)}`,
       baseline: formatPercent(k.stockout.baseline, 0),
-      actual: k.stockout.actual === null ? "—" : formatPercent(k.stockout.actual, 2),
+      actual: k.stockout.actual === null ? "â€”" : formatPercent(k.stockout.actual, 2),
       achieved: k.stockout.achieved,
       note: `${formatNumber(k.stockout.stockoutDays)} dari ${formatNumber(k.stockout.totalDays)} hari-produk`,
     },
     {
       name: "Tingkat overstock (stok > 14 hari penjualan)",
-      target: `≤ ${formatPercent(k.overstock.target, 0)}`,
+      target: `â‰¤ ${formatPercent(k.overstock.target, 0)}`,
       baseline: formatPercent(k.overstock.baseline, 0),
-      actual: k.overstock.actual === null ? "—" : formatPercent(k.overstock.actual, 2),
+      actual: k.overstock.actual === null ? "â€”" : formatPercent(k.overstock.actual, 2),
       achieved: k.overstock.achieved,
       note: `${formatNumber(k.overstock.overstockDays)} dari ${formatNumber(k.overstock.totalDays)} hari-produk`,
     },
     {
       name: "Ketepatan jadwal pengiriman",
-      target: `≥ ${formatPercent(k.schedule.target, 0)}`,
+      target: `â‰¥ ${formatPercent(k.schedule.target, 0)}`,
       baseline: formatPercent(k.schedule.baseline, 0),
-      actual: k.schedule.actual === null ? "—" : formatPercent(k.schedule.actual, 1),
+      actual: k.schedule.actual === null ? "â€”" : formatPercent(k.schedule.actual, 1),
       achieved: k.schedule.achieved,
       note: `${formatNumber(k.schedule.onTime)} dari ${formatNumber(k.schedule.total)} pesanan diterima tepat waktu`,
     },
     {
       name: "Rata-rata waktu pemrosesan pesanan",
-      target: `≤ ${k.processing.targetMinutes} menit`,
+      target: `â‰¤ ${k.processing.targetMinutes} menit`,
       baseline: `${k.processing.baselineMinutes} menit`,
-      actual: k.processing.actualMinutes === null ? "—" : `${formatNumber(k.processing.actualMinutes, 2)} menit`,
+      actual: k.processing.actualMinutes === null ? "â€”" : `${formatNumber(k.processing.actualMinutes, 2)} menit`,
       achieved: k.processing.achieved,
-      note: `${k.processing.sampleCount} pesanan (submittedAt → approvedAt)`,
+      note: `${k.processing.sampleCount} pesanan (submittedAt â†’ approvedAt)`,
     },
     {
       name: "Tingkat adopsi rekomendasi AI",
       target: "Tidak ada target PRD",
       baseline: "Tidak ada estimasi",
-      actual: k.adoption.actual === null ? "—" : formatPercent(k.adoption.actual, 1),
+      actual: k.adoption.actual === null ? "â€”" : formatPercent(k.adoption.actual, 1),
       achieved: null,
-      note: `${k.adoption.followed}/${k.adoption.itemsWithRecommendation} item mengikuti rekomendasi · kedekatan ${k.adoption.avgCloseness === null ? "—" : formatPercent(k.adoption.avgCloseness, 1)}`,
+      note: `${k.adoption.followed}/${k.adoption.itemsWithRecommendation} item mengikuti rekomendasi Â· kedekatan ${k.adoption.avgCloseness === null ? "â€”" : formatPercent(k.adoption.avgCloseness, 1)}`,
     },
     {
-      name: "Akurasi model AI (100% − MAPE)",
-      target: `MAPE ${ai.targetLowPct}–${ai.targetHighPct}%`,
+      name: "Akurasi model AI (100% âˆ’ MAPE)",
+      target: `MAPE ${ai.targetLowPct}â€“${ai.targetHighPct}%`,
       baseline: "MAPE 35% (manual)",
-      actual: ai.actualAccuracyPct === null ? "—" : `${formatPercentValue(ai.actualAccuracyPct, 2)} (MAPE ${formatPercentValue(ai.mape, 2)})`,
+      actual: ai.actualAccuracyPct === null ? "â€”" : `${formatPercentValue(ai.actualAccuracyPct, 2)} (MAPE ${formatPercentValue(ai.mape, 2)})`,
       achieved: ai.targetAchieved,
-      note: ai.mape === null ? "Model belum dilatih" : `Baseline MA4 ${formatPercentValue(ai.baselineMape ?? 0, 2)} · peningkatan ${formatPercentValue(ai.improvementPct ?? 0, 2)} · ${ai.modelVersion}`,
+      note: ai.mape === null ? "Model belum dilatih" : `Baseline MA4 ${formatPercentValue(ai.baselineMape ?? 0, 2)} Â· peningkatan ${formatPercentValue(ai.improvementPct ?? 0, 2)} Â· ${ai.modelVersion}`,
     },
   ];
 
@@ -178,7 +178,7 @@ export default function ManagerReportsPage() {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-neutral-400">
             <Badge variant="outline">{data.filters.label}</Badge>
-            <span>Target & estimasi awal dari PRD · hasil aktual dari database simulasi</span>
+            <span>Target & estimasi awal dari PRD Â· hasil aktual dari database simulasi</span>
           </div>
           <div className="mt-auto pt-5">
             <a
@@ -197,11 +197,11 @@ export default function ManagerReportsPage() {
           <div className="bg-bubble-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
           <div className="relative flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Laporan Eksekutif · Data Simulasi</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Laporan Eksekutif Â· Data Simulasi</p>
               <h2 className="mt-1 font-heading text-xl font-bold tracking-tight">Ringkasan Performa Distribusi</h2>
             </div>
             <div className="text-xs text-white/80 sm:text-right">
-              <p>Periode {formatDateId(data.filters.startDate)} – {formatDateId(data.filters.endDate)}</p>
+              <p>Periode {formatDateId(data.filters.startDate)} â€“ {formatDateId(data.filters.endDate)}</p>
               <p className="mt-0.5">Dihasilkan {generatedAt} WIB</p>
             </div>
           </div>
@@ -225,32 +225,32 @@ export default function ManagerReportsPage() {
               <li className="flex items-start gap-2.5">
                 {k.stockout.achieved ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
                 <span>
-                  Tingkat stockout aktual <strong className="text-brand-ink">{k.stockout.actual === null ? "—" : formatPercent(k.stockout.actual, 2)}</strong>{" "}
-                  (target ≤ {formatPercent(k.stockout.target, 0)}, estimasi awal {formatPercent(k.stockout.baseline, 0)}) —{" "}
+                  Tingkat stockout aktual <strong className="text-brand-ink">{k.stockout.actual === null ? "â€”" : formatPercent(k.stockout.actual, 2)}</strong>{" "}
+                  (target â‰¤ {formatPercent(k.stockout.target, 0)}, estimasi awal {formatPercent(k.stockout.baseline, 0)}) â€”{" "}
                   {k.stockout.achieved === null ? "belum ada data" : k.stockout.achieved ? "memenuhi target" : "belum memenuhi target"}. Overstock{" "}
-                  <strong className="text-brand-ink">{k.overstock.actual === null ? "—" : formatPercent(k.overstock.actual, 2)}</strong> (target ≤{" "}
+                  <strong className="text-brand-ink">{k.overstock.actual === null ? "â€”" : formatPercent(k.overstock.actual, 2)}</strong> (target â‰¤{" "}
                   {formatPercent(k.overstock.target, 0)}, estimasi awal {formatPercent(k.overstock.baseline, 0)}).
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 {k.schedule.achieved ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
                 <span>
-                  Ketepatan jadwal pengiriman <strong className="text-brand-ink">{k.schedule.actual === null ? "—" : formatPercent(k.schedule.actual, 1)}</strong>{" "}
-                  (target ≥ {formatPercent(k.schedule.target, 0)}, estimasi awal {formatPercent(k.schedule.baseline, 0)}); rata-rata waktu pemrosesan admin{" "}
-                  <strong className="text-brand-ink">{k.processing.actualMinutes === null ? "—" : `${formatNumber(k.processing.actualMinutes, 2)} menit`}</strong>{" "}
-                  (target ≤ {k.processing.targetMinutes} menit, estimasi awal {k.processing.baselineMinutes} menit).
+                  Ketepatan jadwal pengiriman <strong className="text-brand-ink">{k.schedule.actual === null ? "â€”" : formatPercent(k.schedule.actual, 1)}</strong>{" "}
+                  (target â‰¥ {formatPercent(k.schedule.target, 0)}, estimasi awal {formatPercent(k.schedule.baseline, 0)}); rata-rata waktu pemrosesan admin{" "}
+                  <strong className="text-brand-ink">{k.processing.actualMinutes === null ? "â€”" : `${formatNumber(k.processing.actualMinutes, 2)} menit`}</strong>{" "}
+                  (target â‰¤ {k.processing.targetMinutes} menit, estimasi awal {k.processing.baselineMinutes} menit).
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <BrainCircuit className="mt-0.5 h-4 w-4 shrink-0 text-brand-violet" style={{ color: "#4F46E5" }} />
                 <span>
-                  Tingkat adopsi rekomendasi AI <strong className="text-brand-ink">{k.adoption.actual === null ? "—" : formatPercent(k.adoption.actual, 1)}</strong>{" "}
+                  Tingkat adopsi rekomendasi AI <strong className="text-brand-ink">{k.adoption.actual === null ? "â€”" : formatPercent(k.adoption.actual, 1)}</strong>{" "}
                   ({k.adoption.followed} dari {k.adoption.itemsWithRecommendation} item persis mengikuti rekomendasi). Model{" "}
                   <strong className="text-brand-ink">{ai.modelVersion ?? "belum dilatih"}</strong>
                   {ai.mape !== null ? (
                     <>
                       {" "}memperoleh MAPE <strong className="text-brand-ink">{formatPercentValue(ai.mape, 2)}</strong> dibanding baseline MA4{" "}
-                      {formatPercentValue(ai.baselineMape ?? 0, 2)} (peningkatan {formatPercentValue(ai.improvementPct ?? 0, 2)} relatif; target ≥ 20% →{" "}
+                      {formatPercentValue(ai.baselineMape ?? 0, 2)} (peningkatan {formatPercentValue(ai.improvementPct ?? 0, 2)} relatif; target â‰¥ 20% â†’{" "}
                       {ai.targetAchieved ? "tercapai" : "belum tercapai"}).
                     </>
                   ) : (
@@ -281,7 +281,7 @@ export default function ManagerReportsPage() {
               </div>
               <div>
                 <dt className="font-semibold text-neutral-700">Hasil aktual (simulasi)</dt>
-                <dd>Dihitung langsung dari database: volume dari orders, stockout/overstock dari window function sales_logs, ketepatan dari deliveredDate ≤ requestedDate, waktu proses dari submittedAt → approvedAt, adopsi dari order_items, akurasi dari model_metrics.</dd>
+                <dd>Dihitung langsung dari database: volume dari orders, stockout/overstock dari window function sales_logs, ketepatan dari deliveredDate â‰¤ requestedDate, waktu proses dari submittedAt â†’ approvedAt, adopsi dari order_items, akurasi dari model_metrics.</dd>
               </div>
               <div>
                 <dt className="font-semibold text-neutral-700">Periode stok & tren</dt>
@@ -300,7 +300,7 @@ export default function ManagerReportsPage() {
       <section className="surface-card mt-5 overflow-hidden">
         <div className="flex flex-col gap-2 p-5 pb-3 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:pt-6">
           <div>
-            <h2 className="section-title">Tabel KPI — Target vs Estimasi Awal vs Hasil Aktual</h2>
+            <h2 className="section-title">Tabel KPI â€” Target vs Estimasi Awal vs Hasil Aktual</h2>
             <p className="mt-1 text-xs text-neutral-400">Ketiga jenis angka dipisahkan secara eksplisit sesuai PRD</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -340,7 +340,7 @@ export default function ManagerReportsPage() {
         <div className="flex flex-col gap-2 p-5 pb-3 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:pt-6">
           <div>
             <h2 className="section-title">Lampiran: Retailer Berisiko Kehabisan Stok</h2>
-            <p className="mt-1 text-xs text-neutral-400">Snapshot stok 7 hari terakhir · {data.riskSummary.atRiskRetailers} retailer berisiko dari {data.riskSummary.evaluatedProducts} produk-retailer dievaluasi</p>
+            <p className="mt-1 text-xs text-neutral-400">Snapshot stok 7 hari terakhir Â· {data.riskSummary.atRiskRetailers} retailer berisiko dari {data.riskSummary.evaluatedProducts} produk-retailer dievaluasi</p>
           </div>
           <Button variant="outline" size="sm" asChild>
             <Link href="/manager/distribution">
@@ -370,12 +370,12 @@ export default function ManagerReportsPage() {
                     <p className="text-[11px] text-neutral-400">{r.retailerCode}</p>
                   </TableCell>
                   <TableCell className="text-xs">
-                    {retailerTypeLabel(r.type)} · {r.area}
+                    {retailerTypeLabel(r.type)} Â· {r.area}
                   </TableCell>
                   <TableCell className={cn("text-center text-xs font-bold", r.criticalProducts > 0 ? "text-rose-600" : "text-neutral-300")}>{r.criticalProducts}</TableCell>
                   <TableCell className={cn("text-center text-xs font-bold", r.lowProducts > 0 ? "text-amber-600" : "text-neutral-300")}>{r.lowProducts}</TableCell>
                   <TableCell className="text-xs text-neutral-600">
-                    {r.worstProduct} <span className="text-neutral-400">(±{r.worstDaysCover} hari)</span>
+                    {r.worstProduct} <span className="text-neutral-400">(Â±{r.worstDaysCover} hari)</span>
                   </TableCell>
                   <TableCell className="pr-5 text-right text-xs font-semibold text-brand-ink sm:pr-6">{formatNumber(r.totalStock)} unit</TableCell>
                 </TableRow>

@@ -124,7 +124,9 @@ export async function GET() {
         const rec = recByProduct.get(product.id);
         if (!rec) return null;
         const stock = stockByProduct.get(product.id);
-        const tone = stock ? stockTone(stock.stock, stock.avgDaily) : { tone: "critical" as const, days: 0, label: "Belum ada data stok" };
+        // Produk tanpa data penjualan/stok (mis. toko baru atau SKU baru dari admin) tidak dianggap kritis;
+        // ia baru masuk daftar "perlu dipesan" setelah memiliki histori dan rekomendasi > 0.
+        const tone = stock ? stockTone(stock.stock, stock.avgDaily) : { tone: "safe" as const, days: 99, label: "Belum ada data stok" };
         return {
           productId: product.id,
           sku: product.sku,

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -75,7 +75,7 @@ function OrdersSkeleton() {
   return (
     <div>
       <Skeleton className="h-8 w-64" />
-      <Skeleton className="mt-2 h-4 w-96" />
+      <Skeleton className="mt-2 h-4 w-full max-w-96" />
       <Skeleton className="mt-6 h-28 w-full rounded-2xl" />
       <div className="mt-5 space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -253,7 +253,7 @@ export function AdminOrdersClient() {
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari no. pesanan, retailer, atau produk…" className="pl-10" aria-label="Cari pesanan" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari no. pesanan, retailer, atau produkâ€¦" className="pl-10" aria-label="Cari pesanan" />
           </div>
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger aria-label="Filter tipe retailer">
@@ -286,8 +286,8 @@ export function AdminOrdersClient() {
           </Button>
         </div>
         <p className="mt-2.5 text-[11px] text-neutral-400">
-          Menampilkan <strong className="text-neutral-600">{filtered.length}</strong> pesanan · total nilai {formatRupiah(totalFilteredValue)}
-          {data && data.total > orders.length ? ` · ${orders.length} pesanan terbaru dimuat dari ${data.total}` : ""}
+          Menampilkan <strong className="text-neutral-600">{filtered.length}</strong> pesanan Â· total nilai {formatRupiah(totalFilteredValue)}
+          {data && data.total > orders.length ? ` Â· ${orders.length} pesanan terbaru dimuat dari ${data.total}` : ""}
         </p>
       </div>
 
@@ -341,7 +341,7 @@ export function AdminOrdersClient() {
                     <TableCell>
                       <p className="text-[13px] font-semibold text-brand-ink">{o.retailerName}</p>
                       <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">
-                        {o.retailerCode} · {retailerTypeLabel(o.retailerType)} · {o.retailerArea}
+                        {o.retailerCode} Â· {retailerTypeLabel(o.retailerType)} Â· {o.retailerArea}
                       </p>
                     </TableCell>
                     <TableCell>
@@ -359,7 +359,7 @@ export function AdminOrdersClient() {
                     </TableCell>
                     <TableCell className="text-right">
                       <p className="font-semibold text-brand-ink">{formatRupiah(o.total)}</p>
-                      <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">{o.items.length} produk · {formatNumber(o.totalQty)} unit</p>
+                      <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">{o.items.length} produk Â· {formatNumber(o.totalQty)} unit</p>
                     </TableCell>
                     <TableCell className="pr-5 text-right">
                       <Button type="button" size="sm" variant={o.status === "Diajukan" || o.status === "Dijadwal Ulang" ? "default" : "outline"} onClick={() => openDetail(o)}>
@@ -385,7 +385,7 @@ export function AdminOrdersClient() {
                 </div>
                 <p className="mt-2.5 text-[13px] font-semibold text-brand-ink">{o.retailerName}</p>
                 <p className="text-[11px] text-neutral-400">
-                  {o.retailerCode} · {retailerTypeLabel(o.retailerType)} · {o.retailerArea}
+                  {o.retailerCode} Â· {retailerTypeLabel(o.retailerType)} Â· {o.retailerArea}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
                   <div className="rounded-lg bg-neutral-50 px-2.5 py-2">
@@ -400,7 +400,7 @@ export function AdminOrdersClient() {
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="font-heading text-base font-bold text-brand-ink">{formatRupiah(o.total)}</p>
-                    <p className="text-[11px] text-neutral-400">{o.items.length} produk · {formatNumber(o.totalQty)} unit</p>
+                    <p className="text-[11px] text-neutral-400">{o.items.length} produk Â· {formatNumber(o.totalQty)} unit</p>
                   </div>
                   <Button type="button" size="sm" onClick={() => openDetail(o)} variant={o.status === "Diajukan" || o.status === "Dijadwal Ulang" ? "default" : "outline"}>
                     <Eye className="h-3.5 w-3.5" /> Tinjau
@@ -422,10 +422,10 @@ export function AdminOrdersClient() {
                   <div className="flex flex-wrap items-center gap-2.5 pr-8">
                     <DialogTitle className="text-xl">{detail.orderNo}</DialogTitle>
                     <StatusBadge status={detail.status} />
-                    {detail.rescheduleCount > 0 ? <Badge variant="warning">Dijadwalkan ulang {detail.rescheduleCount}×</Badge> : null}
+                    {detail.rescheduleCount > 0 ? <Badge variant="warning">Dijadwalkan ulang {detail.rescheduleCount}Ã—</Badge> : null}
                   </div>
                   <DialogDescription>
-                    {detail.retailerName} ({detail.retailerCode}) · {retailerTypeLabel(detail.retailerType)} · {detail.retailerArea} · dipesan {formatDateTimeId(detail.createdAt)}
+                    {detail.retailerName} ({detail.retailerCode}) Â· {retailerTypeLabel(detail.retailerType)} Â· {detail.retailerArea} Â· dipesan {formatDateTimeId(detail.createdAt)}
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -478,7 +478,7 @@ export function AdminOrdersClient() {
                 ) : null}
 
                 <section>
-                  <h3 className="section-title mb-2.5 text-sm">Daftar Produk ({detail.items.length} produk · {formatNumber(detail.totalQty)} unit)</h3>
+                  <h3 className="section-title mb-2.5 text-sm">Daftar Produk ({detail.items.length} produk Â· {formatNumber(detail.totalQty)} unit)</h3>
                   <div className="overflow-hidden rounded-xl border border-neutral-100">
                     <Table>
                       <TableHeader>
@@ -501,7 +501,7 @@ export function AdminOrdersClient() {
                                 <div>
                                   <p className="whitespace-nowrap text-[13px] font-semibold text-brand-ink">{it.productName}</p>
                                   <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">
-                                    {it.sku} · {it.unitSize} · {it.packaging}
+                                    {it.sku} Â· {it.unitSize} Â· {it.packaging}
                                   </p>
                                 </div>
                               </div>
@@ -512,7 +512,7 @@ export function AdminOrdersClient() {
                               <span className="text-xs font-medium text-neutral-600">{formatNumber(it.qtyRecommended)}</span>
                               <p className={cn("mt-0.5 text-[10px]", it.qtyOrdered === it.qtyRecommended ? "text-emerald-600" : "text-amber-600")}>
                                 {it.qtyOrdered === it.qtyRecommended ? "sesuai" : it.qtyOrdered > it.qtyRecommended ? "di atas AI" : "di bawah AI"}
-                                {it.confidence ? ` · ${Math.round(it.confidence * 100)}%` : ""}
+                                {it.confidence ? ` Â· ${Math.round(it.confidence * 100)}%` : ""}
                               </p>
                             </TableCell>
                             <TableCell className="pr-4 text-right font-semibold text-brand-ink">{formatRupiah(it.subtotal)}</TableCell>
@@ -522,7 +522,7 @@ export function AdminOrdersClient() {
                     </Table>
                   </div>
                   <div className="mt-3 flex items-center justify-between rounded-xl bg-neutral-50 px-4 py-3">
-                    <span className="text-xs text-neutral-500">Total {detail.items.length} produk · {formatNumber(detail.totalQty)} unit</span>
+                    <span className="text-xs text-neutral-500">Total {detail.items.length} produk Â· {formatNumber(detail.totalQty)} unit</span>
                     <span className="font-heading text-lg font-bold text-brand-red">{formatRupiah(detail.total)}</span>
                   </div>
                 </section>
@@ -608,7 +608,7 @@ export function AdminOrdersClient() {
                     ))}
                   </div>
                   <Label htmlFor="reject-reason">Alasan penolakan</Label>
-                  <Textarea id="reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Tuliskan alasan yang jelas untuk retailer…" maxLength={600} aria-invalid={rejectReason.length > 0 && rejectReason.trim().length < 4} />
+                  <Textarea id="reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Tuliskan alasan yang jelas untuk retailerâ€¦" maxLength={600} aria-invalid={rejectReason.length > 0 && rejectReason.trim().length < 4} />
                   <p className="text-[11px] text-neutral-400">Minimal 4 karakter. Retailer dapat mengajukan pesanan baru setelah membaca alasan ini.</p>
                 </div>
               </ConfirmDialog>
@@ -627,7 +627,7 @@ export function AdminOrdersClient() {
                     <Label htmlFor="reschedule-date">Tanggal pengiriman baru</Label>
                     <Input id="reschedule-date" type="date" value={rescheduleDate} min={minReschedule} max={addDays(today, 90)} onChange={(e) => setRescheduleDate(e.target.value)} />
                     <p className="text-[11px] text-neutral-400">
-                      Tanggal diminta retailer: {formatDateId(detail.requestedDate)} · minimal {formatDateId(minReschedule, { long: true })}.
+                      Tanggal diminta retailer: {formatDateId(detail.requestedDate)} Â· minimal {formatDateId(minReschedule, { long: true })}.
                     </p>
                   </div>
                   <div className="space-y-1.5">
@@ -663,7 +663,7 @@ export function AdminOrdersClient() {
 
       {loading && data ? (
         <div className="pointer-events-none fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-brand-ink px-3.5 py-2 text-xs font-medium text-white shadow-xl">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Menyegarkan…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Menyegarkanâ€¦
         </div>
       ) : null}
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-neutral-400">

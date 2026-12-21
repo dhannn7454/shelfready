@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -42,7 +42,7 @@ function ShippingSkeleton() {
   return (
     <div>
       <Skeleton className="h-8 w-56" />
-      <Skeleton className="mt-2 h-4 w-96" />
+      <Skeleton className="mt-2 h-4 w-full max-w-96" />
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-36 w-full rounded-2xl" />
@@ -133,7 +133,7 @@ export default function AdminShippingPage() {
             Dalam Pengiriman <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none", tab === "shipping" ? "bg-indigo-100 text-indigo-700" : "bg-white text-neutral-500")}>{shipping.length}</span>
           </button>
         </div>
-        <p className="text-[11px] text-neutral-400">Hari ini {formatDateId(today, { withDay: true, long: true })} · urutan berdasarkan tanggal kirim terdekat</p>
+        <p className="text-[11px] text-neutral-400">Hari ini {formatDateId(today, { withDay: true, long: true })} Â· urutan berdasarkan tanggal kirim terdekat</p>
       </div>
 
       {list.length === 0 ? (
@@ -178,7 +178,7 @@ export default function AdminShippingPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
                       <span className="font-semibold text-neutral-700">{o.retailerName}</span>
                       <span className="inline-flex items-center gap-1 text-neutral-400">
-                        <MapPin className="h-3 w-3" /> {o.retailerArea} · {retailerTypeLabel(o.retailerType)}
+                        <MapPin className="h-3 w-3" /> {o.retailerArea} Â· {retailerTypeLabel(o.retailerType)}
                       </span>
                       <span className="text-neutral-400">Dipesan {formatDateTimeId(o.createdAt)}</span>
                     </div>
@@ -209,7 +209,7 @@ export default function AdminShippingPage() {
                         ))}
                       </div>
                       <p className="min-w-0 flex-1 truncate text-xs text-neutral-500">
-                        {o.items.map((it) => `${it.productName} ${it.unitSize} (${it.qtyOrdered})`).join(" · ")}
+                        {o.items.map((it) => `${it.productName} ${it.unitSize} (${it.qtyOrdered})`).join(" Â· ")}
                       </p>
                     </div>
 
@@ -226,7 +226,7 @@ export default function AdminShippingPage() {
                   <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-neutral-100 pt-3 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
                     <div className="text-left lg:text-right">
                       <p className="font-heading text-xl font-bold leading-none text-brand-ink">{formatRupiah(o.total)}</p>
-                      <p className="mt-1 text-[11px] text-neutral-400">{o.items.length} produk · {formatNumber(o.totalQty)} unit</p>
+                      <p className="mt-1 text-[11px] text-neutral-400">{o.items.length} produk Â· {formatNumber(o.totalQty)} unit</p>
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       <Button type="button" size="sm" variant="outline" asChild>
@@ -284,7 +284,7 @@ export default function AdminShippingPage() {
 
       <p className="mt-6 flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-400">
         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        Pesanan berstatus Dikirim tidak dapat ditandai Diterima oleh admin — retailer mengonfirmasi penerimaan dari akunnya agar status selesai mencerminkan barang benar-benar tiba.
+        Pesanan berstatus Dikirim tidak dapat ditandai Diterima oleh admin â€” retailer mengonfirmasi penerimaan dari akunnya agar status selesai mencerminkan barang benar-benar tiba.
       </p>
     </div>
   );

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -95,7 +95,7 @@ function StockSkeleton() {
   return (
     <div>
       <Skeleton className="h-8 w-64" />
-      <Skeleton className="mt-2 h-4 w-96" />
+      <Skeleton className="mt-2 h-4 w-full max-w-96" />
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonCard key={i} />
@@ -269,7 +269,7 @@ export default function RetailerStockPage() {
       {/* Ringkasan status ketersediaan */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Stok Aman" value={formatNumber(counts.safe)} hint={`${counts.tracked} produk memiliki data stok`} icon={CheckCircle2} tone="emerald" badge={<span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Hijau</span>} />
-        <StatCard label="Stok Menipis" value={formatNumber(counts.low)} hint="Perkiraan habis dalam 1,5–4 hari" icon={AlertTriangle} tone="amber" badge={<span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500" /> Kuning</span>} />
+        <StatCard label="Stok Menipis" value={formatNumber(counts.low)} hint="Perkiraan habis dalam 1,5â€“4 hari" icon={AlertTriangle} tone="amber" badge={<span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500" /> Kuning</span>} />
         <StatCard label="Risiko Kehabisan Stok" value={formatNumber(counts.critical)} hint="Stok habis atau habis dalam < 1,5 hari" icon={AlertTriangle} tone="rose" badge={<span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"><span className="h-2 w-2 rounded-full bg-rose-500" /> Merah</span>} />
         <StatCard label="Penjualan 30 Hari" value={<>{formatNumber(counts.sold30)} <span className="font-sans text-sm font-medium text-neutral-400">unit</span></>} hint="Total seluruh produk berdasarkan catatan Anda" icon={TrendingUp} tone="red" />
       </section>
@@ -297,7 +297,7 @@ export default function RetailerStockPage() {
                 <SelectContent>
                   {products.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name} · {p.unitSize} ({p.packaging})
+                      {p.name} Â· {p.unitSize} ({p.packaging})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -312,7 +312,7 @@ export default function RetailerStockPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-brand-ink">{selectedProduct.name}</p>
                   <p className="mt-0.5 text-[11px] text-neutral-400">
-                    {selectedProduct.sku} · {selectedProduct.unitSize} · isi {selectedProduct.unitsPerCase}/krat
+                    {selectedProduct.sku} Â· {selectedProduct.unitSize} Â· isi {selectedProduct.unitsPerCase}/krat
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
@@ -325,7 +325,7 @@ export default function RetailerStockPage() {
             <div className="space-y-1.5">
               <Label htmlFor="stock-date">Tanggal Pencatatan</Label>
               <Input id="stock-date" type="date" value={date} min={minDate} max={today} onChange={(e) => setDate(e.target.value)} />
-              <p className="text-[11px] text-neutral-400">Tidak dapat di masa depan · maksimal 30 hari ke belakang.</p>
+              <p className="text-[11px] text-neutral-400">Tidak dapat di masa depan Â· maksimal 30 hari ke belakang.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -384,7 +384,7 @@ export default function RetailerStockPage() {
                 <span className={cn("mt-1 h-2.5 w-2.5 shrink-0 rounded-full", TONE_DOT[previewTone.tone])} />
                 <div className="text-xs leading-relaxed">
                   <p className="font-semibold">
-                    {previewTone.label} {avgDailyRef > 0 ? `· perkiraan cukup ±${Math.min(previewTone.days, 99).toFixed(1)} hari` : ""}
+                    {previewTone.label} {avgDailyRef > 0 ? `Â· perkiraan cukup Â±${Math.min(previewTone.days, 99).toFixed(1)} hari` : ""}
                   </p>
                   <p className="mt-0.5 opacity-80">
                     Berdasarkan sisa stok {formatNumber(Number.isFinite(parsedStock) ? parsedStock : 0)} unit dan rata-rata penjualan {avgDailyRef.toFixed(1)} unit/hari (7 hari terakhir).
@@ -408,12 +408,12 @@ export default function RetailerStockPage() {
 
             <Button type="submit" size="lg" className="w-full" disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {submitting ? "Menyimpan…" : existingLog ? "Perbarui Catatan Harian" : "Simpan Catatan Harian"}
+              {submitting ? "Menyimpanâ€¦" : existingLog ? "Perbarui Catatan Harian" : "Simpan Catatan Harian"}
             </Button>
 
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-400">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-red" />
-              Catatan ini menjadi fitur lag & moving average untuk prediksi AI. Rekomendasi di halaman Buat Pesanan dihitung dari data terbaru (latensi ±1 detik).
+              Catatan ini menjadi fitur lag & moving average untuk prediksi AI. Rekomendasi di halaman Buat Pesanan dihitung dari data terbaru (latensi Â±1 detik).
             </p>
           </form>
         </section>
@@ -424,7 +424,7 @@ export default function RetailerStockPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 className="section-title">Grafik Histori Penjualan</h2>
-                <p className="mt-1 text-xs text-neutral-400">30 hari terakhir · penjualan harian dan sisa stok</p>
+                <p className="mt-1 text-xs text-neutral-400">30 hari terakhir Â· penjualan harian dan sisa stok</p>
               </div>
               <div className="w-full sm:w-[260px]">
                 <Select value={chartProduct?.id ?? ""} onValueChange={setChartProductId}>
@@ -434,7 +434,7 @@ export default function RetailerStockPage() {
                   <SelectContent>
                     {products.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.name} · {p.unitSize}
+                        {p.name} Â· {p.unitSize}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -457,7 +457,7 @@ export default function RetailerStockPage() {
                     return st ? (
                       <>
                         <Badge variant={TONE_BADGE[st.tone]}>{TONE_LABEL[st.tone]}</Badge>
-                        <span className="text-neutral-400">stok terkini {formatNumber(st.stock)} unit · rata-rata {st.avg7.toFixed(1)}/hari</span>
+                        <span className="text-neutral-400">stok terkini {formatNumber(st.stock)} unit Â· rata-rata {st.avg7.toFixed(1)}/hari</span>
                       </>
                     ) : null;
                   })()}
@@ -475,7 +475,7 @@ export default function RetailerStockPage() {
               <div>
                 <h2 className="section-title">Riwayat Pencatatan Terbaru</h2>
                 <p className="mt-1 text-xs text-neutral-400">
-                  {chartProduct ? `${chartProduct.name} ${chartProduct.unitSize}` : "Pilih produk"} · 10 catatan terakhir
+                  {chartProduct ? `${chartProduct.name} ${chartProduct.unitSize}` : "Pilih produk"} Â· 10 catatan terakhir
                 </p>
               </div>
               <Badge variant="outline">{recentRows.length} baris</Badge>

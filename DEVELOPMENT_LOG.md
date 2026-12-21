@@ -384,8 +384,8 @@ npm run ai:train
 | Jenis | Alat | Cakupan | Hasil |
 | --- | --- | --- | --- |
 | Unit test | Vitest 3.2.7 | State machine order (10), rumus rekomendasi (8), KPI & CSV (10), format Rupiah/tanggal (8) | **36/36 lulus** |
-| API E2E — mode AI aktif | `scripts/e2e-test.ts` (tsx) terhadap production build | 14 seksi: kesiapan, auth T-01, RBAC T-02, rekomendasi T-03, validasi order T-04, draft/ubah/isolasi, alur admin T-05/T-06, sales, notifikasi, CRUD produk & retailer, dashboard admin, KPI T-08, model, CSV | **186/186 lulus** |
-| API E2E — layanan AI dimatikan | skrip sama (uvicorn dihentikan) | Fallback "Estimasi Sederhana", order dengan `ai_source=fallback`, fitur lain | **182/182 lulus** |
+| API E2E — mode AI aktif | `scripts/e2e-test.ts` (tsx) terhadap production build | 14 seksi: kesiapan, auth T-01, RBAC T-02, rekomendasi T-03, validasi order T-04, draft/ubah/isolasi, alur admin T-05/T-06, sales, notifikasi, CRUD produk & retailer, dashboard admin, KPI T-08, model, CSV | **186/186 lulus** (menjadi **191/191** setelah tambahan pemeriksaan Tahap 10) |
+| API E2E — layanan AI dimatikan | skrip sama (uvicorn dihentikan) | Fallback "Estimasi Sederhana", order dengan `ai_source=fallback`, fitur lain | **182/182 lulus** (menjadi **187/187** setelah Tahap 10) |
 | UI desktop & mobile | Playwright (Edge headless) 1440×900 & 390×844 | Login, retailer (beranda, order, riwayat, stok, notifikasi), admin (dashboard, antrean + approve, pengiriman + kirim, retailer, produk, notifikasi), manajer (KPI + filter, distribusi, model, laporan), drawer mobile, overflow, error console | Semua alur lulus; **0 error console**; verifikasi visual akhir 14/14 |
 | Build & kualitas | `tsc --noEmit`, `eslint .`, `next build` | Seluruh proyek | Bersih; build sukses (55 dtk kompilasi) |
 | Performa (production, hangat) | curl timing | `/login` 424 ms; `/retailer` 139 ms; rekomendasi AI 12 produk 164 ms (internal ±30–60 ms; panggilan dingin pertama ±1,4–2,2 dtk); KPI 90 hari 1,14 dtk; order admin 223 ms | Memenuhi target < 3 dtk halaman & < 2 dtk rekomendasi (hangat) |
@@ -446,6 +446,51 @@ npm run build                # production build
 
 ### File yang Dibuat / Diubah pada Tahap Ini
 `tests/*.test.ts`, `vitest.config.ts`, `scripts/e2e-test.ts`, `docs/screenshots/*.png`, `DEVELOPMENT_LOG.md`, `README.md`, `docs/IMPLEMENTATION_PLAN.md`; perbaikan `src/components/charts/index.tsx`, `src/app/admin/orders/admin-orders-client.tsx`, `src/app/retailer/orders/orders-client.tsx`, `src/app/admin/products/page.tsx`, `src/app/manager/model/page.tsx`.
+
+---
+
+## Tahap 10 — Perbaikan Lanjutan (Audit Sisa Kesalahan)
+
+**Commit:** `fix: resolve stale-session redirect loop and empty-history edge cases` (lihat `git log`)
+
+Setelah aplikasi berjalan, dilakukan audit ulang terhadap sisa masalah kecil yang sempat muncul di log pengujian/observasi. Lima hal diperbaiki:
+
+### 1. Redirect loop untuk sesi retailer yang dinonaktifkan
+- **Masalah:** middleware mengalihkan `/login` ke beranda peran hanya berdasarkan token JWT (tanpa cek database). Saat admin menonaktifkan retailer, layout server mengalihkan `/retailer` → `/login`, lalu middleware mengalihkan `/login` → `/retailer` berdasarkan token lama → **loop redirect** di browser (API sudah 401, tetapi navigasi halaman berputar).
+- **Perbaikan:** redirect pengguna aktif dari `/login` dipindahkan ke **Server Component** `src/app/login/page.tsx` menggunakan `getSession()` yang memverifikasi user ke database. Middleware tidak lagi melakukan redirect di `/login`. Token kedaluwarsa/nonaktif kini berhenti di form login (200), sedangkan pengguna aktif tetap langsung diarahkan ke beranda perannya.
+- **Bukti uji:** sesi retailer nonaktif → `GET /retailer` 307 ke `/login` → `GET /login` **200** (form tampil, tidak loop); manajer aktif → `GET /login` 307 ke `/manager`.
+
+### 2. Overflow horizontal pada skeleton loading di layar mobile
+- **Masalah:** skeleton judul `<Skeleton className="h-4 w-96" />` (384 px) + padding halaman 32 px melebihi lebar viewport 390 px, memicu scroll horizontal sesaat saat halaman sedang memuat (terdeteksi uji mobile admin dashboard).
+- **Perbaikan:** seluruh skeleton tersebut (7 file: dashboard admin/retailer, antrean admin, pengiriman, riwayat retailer, stok retailer, laporan manajer) diubah menjadi `w-full max-w-96` sehingga tidak pernah melebihi lebar kontainer.
+
+### 3. Produk/toko tanpa histori dianggap "kritis" dan alasan AI menyesatkan
+- **Masalah:** untuk retailer baru (belum punya `sales_logs`) atau SKU baru buatan admin, dashboard retailer menandai produk bertone `critical` ("Belum ada data stok") sehingga daftar "Produk yang Perlu Segera Dipesan" menampilkan produk padahal `stats.riskCount = 0`; layanan AI juga mengembalikan alasan "stok saat ini habis" meski tidak ada histori.
+- **Perbaikan:**
+  - `GET /api/retailer/dashboard`: produk tanpa data diberi tone `safe` (`days: 99`) dan tidak masuk `needToOrder`; teks empty state rekomendasi dinetralkan.
+  - `ai-service/app.py`: item dengan `history` kosong tidak ditebak model — mengembalikan `predicted 0`, `recommended_qty 0`, `confidence 0.35` label **Rendah**, alasan *"Belum ada histori penjualan untuk {produk}. Catat penjualan dan stok harian terlebih dahulu…"*.
+  - `src/lib/ai.ts` (fallback): perlakuan sama dengan label **"Estimasi Sederhana"** dan alasan yang sama.
+- **Bukti uji:** toko baru tanpa histori → `riskCount 0`, `needToOrder []`; produk baru tanpa histori → rekomendasi 0 + alasan "belum ada histori penjualan" (diuji pada mode model dan fallback).
+
+### 4. Pemeriksaan E2E yang terlalu longgar + cakupan baru
+- Pemeriksaan "Retailer2 tidak dapat menandai notifikasi milik retailer1" sebelumnya menerima status `200` **atau** `404`; diperketat menjadi **wajib 404**.
+- Ditambahkan 5 pemeriksaan: redirect `/login` untuk manajer aktif, konsistensi retailer baru tanpa histori, alasan produk baru tanpa histori, redirect halaman retailer nonaktif ke `/login`, dan `/login` 200 tanpa loop untuk sesi nonaktif.
+
+### 5. Kartu akun demo hilang saat dijalankan dengan `npm start`
+- **Masalah:** pada build production lokal, `NODE_ENV=production` menyembunyikan kartu akun demo di `/login` (sebelumnya terlihat saat `npm run dev`).
+- **Perbaikan:** env opsional `SHOW_DEMO_ACCOUNTS="true"` ditambahkan (aktif di `.env` lokal, didokumentasikan di `.env.example` dan README). Deployment publik tetap membiarkannya kosong sehingga akun demo tidak ditampilkan.
+
+### Hasil Pengujian Setelah Perbaikan
+- `npm run typecheck`, `npm run lint`: bersih · `npm run test`: **36/36 lulus**.
+- `npm run build`: sukses (setelah `.next` dibersihkan).
+- **E2E mode AI aktif:** **191/191 lulus** · **E2E mode fallback (AI dimatikan):** **187/187 lulus**.
+- Verifikasi production: `/login` 200 + kartu "Akun demo" tampil; rekomendasi `source: "model"`; setelah pengujian database dikembalikan bersih dengan `npm run db:seed && npm run ai:train`.
+- Server dijalankan sebagai proses terpisah (detached) agar tidak terhenti ketika shell tool berakhir.
+
+### File yang Diubah
+`src/middleware.ts`, `src/app/login/page.tsx`, `src/app/api/retailer/dashboard/route.ts`, `src/lib/ai.ts`, `ai-service/app.py`, 7 halaman dengan skeleton (`admin/page.tsx`, `admin/orders/admin-orders-client.tsx`, `admin/shipping/page.tsx`, `retailer/page.tsx`, `retailer/orders/orders-client.tsx`, `retailer/stock/page.tsx`, `manager/reports/page.tsx`), `scripts/e2e-test.ts`, `.env.example`, `README.md`, `DEVELOPMENT_LOG.md`, `docs/IMPLEMENTATION_PLAN.md`.
+
+> **Catatan proses:** pada sesi ini beberapa shell latar (`npm start`/uvicorn) terputus karena `Shell.NotFoundError` dari harness, bukan karena aplikasi. Solusinya menjalankan ulang sebagai proses detached dengan log di `%LOCALAPPDATA%\Temp\opencode\shelfready-logs`; verifikasi `/login` 200, `/health` 200, dan rekomendasi mode model berhasil.
 
 ---
 

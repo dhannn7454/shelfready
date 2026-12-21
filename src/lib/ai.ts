@@ -54,6 +54,24 @@ function buildFallbackItem(
   reasonPrefix?: string
 ): RecommendationItem {
   const sorted = [...productLogs].sort((a, b) => a.date.localeCompare(b.date));
+  if (sorted.length === 0) {
+    // Toko/produk baru tanpa histori: jangan mengarang prediksi; rekomendasi 0 dengan penjelasan.
+    return {
+      productId: product.id,
+      asOfDate,
+      predictedDemand7d: 0,
+      safetyStock: 0,
+      recommendedQty: 0,
+      cases: 0,
+      unitsPerCase: product.unitsPerCase,
+      confidence: 0.35,
+      confidenceLabel: FALLBACK_LABEL,
+      reason: `${reasonPrefix ? reasonPrefix + " " : ""}Belum ada histori penjualan untuk ${product.name}. Catat penjualan dan stok harian terlebih dahulu agar rekomendasi dapat dihitung.`,
+      source: "fallback",
+      modelVersion: FALLBACK_MODEL_VERSION,
+      currentStock: 0,
+    };
+  }
   const last = sorted[sorted.length - 1];
   const currentStock = last ? Math.max(0, last.stockEnd) : 0;
   const last28 = sorted.slice(-28).map((l) => l.qtySold);

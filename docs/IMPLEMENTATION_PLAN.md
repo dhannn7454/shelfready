@@ -6,7 +6,7 @@
 > **Status akhir (v1.0):** Seluruh tahap 0–9 telah diimplementasikan dan diuji. Ringkasan hasil:
 > - Database: 9 tabel, 40 retailer, 12 SKU, 7 akun, 175.200 baris `sales_logs`, 420 order historis.
 > - Model: HistGradientBoostingRegressor, MAPE test **5,97%** vs baseline MA4 **8,01%** → peningkatan relatif **25,50%** (target ≥20% tercapai); MAE 2,879; WAPE 5,81%; Random Forest 6,10%.
-> - Pengujian: 36 unit test Vitest lulus; 186 pengujian API end-to-end lulus dengan layanan AI aktif dan 182 lulus dalam mode fallback; pengujian UI Playwright desktop/mobile untuk ketiga peran.
+> - Pengujian: 36 unit test Vitest lulus; 191 pengujian API end-to-end lulus dengan layanan AI aktif dan 187 lulus dalam mode fallback; pengujian UI Playwright desktop/mobile untuk ketiga peran. Perbaikan lanjutan (redirect loop sesi nonaktif, overflow skeleton mobile, produk tanpa histori, akun demo di build lokal) tercatat di Tahap 10 `DEVELOPMENT_LOG.md`.
 > - Catatan iterasi jujur: pelatihan pertama (generator awal) hanya menghasilkan peningkatan 1,21% karena baseline MA4 sudah mendekati noise floor. Generator kemudian dibuat lebih realistis (siklus gajian/akhir bulan sesuai PRD, noise dikalibrasi, tren pertumbuhan toko) dan fitur `month_end_days_next7` + `payday_uplift_next7` ditambahkan; hasil 25,50% diukur pada data uji yang sama tanpa menyentuh test set. Detail di `DEVELOPMENT_LOG.md`.
 
 ## 1. Ringkasan Solusi

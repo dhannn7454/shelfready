@@ -222,6 +222,7 @@ Lihat `.env.example` untuk daftar lengkap.
 | `DATABASE_URL` | `file:./dev.db` | URL SQLite lokal / PostgreSQL deployment |
 | `AUTH_SECRET` | — | Secret penandatangan JWT (wajib diganti) |
 | `SESSION_TTL_HOURS` | `12` | Masa berlaku sesi |
+| `SHOW_DEMO_ACCOUNTS` | _(kosong)_ | Isi `true` untuk menampilkan kartu akun demo di `/login` meski `NODE_ENV=production` (khusus demo lokal; biarkan kosong saat deploy publik) |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` | Base URL layanan FastAPI |
 | `AI_SERVICE_TIMEOUT_MS` | `3500` | Batas waktu panggilan AI sebelum fallback (respons normal ±0,4–1 detik; timeout dilonggarkan agar tahan cold-start) |
 | `SEED_ADMIN_PASSWORD` | `Admin#2026` | Password akun demo admin saat seeding |

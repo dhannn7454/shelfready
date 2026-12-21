@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import {
@@ -53,7 +53,7 @@ function DashboardSkeleton() {
   return (
     <div>
       <Skeleton className="h-8 w-72" />
-      <Skeleton className="mt-2 h-4 w-96" />
+      <Skeleton className="mt-2 h-4 w-full max-w-96" />
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {Array.from({ length: 6 }).map((_, i) => (
           <SkeletonCard key={i} />
@@ -104,7 +104,7 @@ export default function AdminDashboardPage() {
         <StatCard
           label="Menunggu Persetujuan"
           value={formatNumber(s.pending)}
-          hint={`${s.newQueue} diajukan · ${s.rescheduled} dijadwal ulang`}
+          hint={`${s.newQueue} diajukan Â· ${s.rescheduled} dijadwal ulang`}
           icon={Clock}
           tone="amber"
           badge={s.pending > 0 ? <Badge variant="warning">Perlu ditinjau</Badge> : <Badge variant="success">Bersih</Badge>}
@@ -121,10 +121,10 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="section-title">Volume Pesanan per Minggu</h2>
-              <p className="mt-1 text-xs text-neutral-400">8 minggu terakhir · jumlah pesanan (batang) dan total unit (garis)</p>
+              <p className="mt-1 text-xs text-neutral-400">8 minggu terakhir Â· jumlah pesanan (batang) dan total unit (garis)</p>
             </div>
             <Badge variant="secondary">
-              {formatNumber(data.weeklyVolume.reduce((acc, w) => acc + w.orders, 0))} pesanan · {formatNumber(data.weeklyVolume.reduce((acc, w) => acc + w.units, 0))} unit
+              {formatNumber(data.weeklyVolume.reduce((acc, w) => acc + w.orders, 0))} pesanan Â· {formatNumber(data.weeklyVolume.reduce((acc, w) => acc + w.units, 0))} unit
             </Badge>
           </div>
           <div className="mt-4">
@@ -173,10 +173,10 @@ export default function AdminDashboardPage() {
                       <span className="text-[11px] text-neutral-400">{relativeTimeId(o.submittedAt ?? o.createdAt)}</span>
                     </div>
                     <p className="mt-1 text-xs text-neutral-500">
-                      <span className="font-medium text-neutral-700">{o.retailerName}</span> · {retailerTypeLabel(o.retailerType)} · {o.retailerArea}
+                      <span className="font-medium text-neutral-700">{o.retailerName}</span> Â· {retailerTypeLabel(o.retailerType)} Â· {o.retailerArea}
                     </p>
                     <p className="mt-0.5 text-[11px] text-neutral-400">
-                      {o.items.length} produk · {formatNumber(o.totalQty)} unit · minta kirim {formatDateId(o.approvedDate ?? o.requestedDate)} · diajukan {formatDateTimeId(o.submittedAt)}
+                      {o.items.length} produk Â· {formatNumber(o.totalQty)} unit Â· minta kirim {formatDateId(o.approvedDate ?? o.requestedDate)} Â· diajukan {formatDateTimeId(o.submittedAt)}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">

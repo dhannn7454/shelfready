@@ -247,6 +247,7 @@ def predict(payload: PredictRequest) -> PredictResponse:
                 "item": item,
                 "as_of": as_of,
                 "diags": diags,
+                "has_history": len(item.history) > 0,
             }
         )
 
@@ -261,6 +262,30 @@ def predict(payload: PredictRequest) -> PredictResponse:
         item: PredictItem = ctx["item"]
         diags = ctx["diags"]
         as_of = ctx["as_of"]
+        if not ctx.get("has_history", True):
+            # Toko/produk baru tanpa histori: jangan memaksa model menebak dari data kosong.
+            prediction = recommend_order(0.0, float(item.current_stock), int(item.units_per_case))
+            results.append(
+                PredictItemResponse(
+                    retailer_id=item.retailer_id,
+                    product_id=item.product_id,
+                    as_of_date=as_of,
+                    predicted_demand_7d=0.0,
+                    safety_stock=0.0,
+                    recommended_qty=prediction["recommended_qty"],
+                    cases=prediction["cases"],
+                    units_per_case=int(item.units_per_case),
+                    confidence=0.35,
+                    confidence_label="Rendah",
+                    reason=(
+                        f"Belum ada histori penjualan untuk {item.product_name or 'produk ini'}. "
+                        "Catat penjualan dan stok harian terlebih dahulu agar AI dapat menghitung rekomendasi."
+                    ),
+                    source="model",
+                    model_version=model_version,
+                )
+            )
+            continue
         prediction = recommend_order(float(preds[i]), float(item.current_stock), int(item.units_per_case))
         confidence, label = confidence_from_wape(
             test_wape,

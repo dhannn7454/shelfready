@@ -38,12 +38,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname === "/login") {
-    if (role) {
-      const url = request.nextUrl.clone();
-      url.pathname = ROLE_HOME[role];
-      url.search = "";
-      return NextResponse.redirect(url);
-    }
+    // Redirect pengguna yang sudah login ditangani di server pada halaman /login
+    // (setelah verifikasi sesi ke database), bukan di middleware berbasis token.
+    // Dengan begitu sesi kedaluwarsa/dinonaktifkan tidak menyebabkan redirect loop.
     return NextResponse.next();
   }
 

@@ -188,6 +188,8 @@ async function main() {
   check("Manajer membuka /admin/orders dialihkan ke /manager", [307, 308].includes(mgrToAdminPage.status) && (mgrToAdminPage.headers.get("location") ?? "").endsWith("/manager"), { status: mgrToAdminPage.status, location: mgrToAdminPage.headers.get("location") });
   const r1ToLoginPage = await retailer1.req("GET", "/login", undefined, { redirect: "manual", raw: true });
   check("Pengguna login membuka /login dialihkan ke beranda peran", [307, 308].includes(r1ToLoginPage.status) && (r1ToLoginPage.headers.get("location") ?? "").includes("/retailer"), { status: r1ToLoginPage.status, location: r1ToLoginPage.headers.get("location") });
+  const mgrToLoginPage = await manager.req("GET", "/login", undefined, { redirect: "manual", raw: true });
+  check("Manajer aktif membuka /login dialihkan ke /manager", [307, 308].includes(mgrToLoginPage.status) && (mgrToLoginPage.headers.get("location") ?? "").endsWith("/manager"), { status: mgrToLoginPage.status, location: mgrToLoginPage.headers.get("location") });
 
   // ── 3. Rekomendasi AI / fallback (T-03, T-07) ──────────────────────────
   section("3. Rekomendasi AI & fallback (T-03 / T-07)");
@@ -412,7 +414,7 @@ async function main() {
     const markOne = await retailer1.req("PATCH", "/api/notifications", { action: "read", id: unreadItem.id });
     check("Tandai satu notifikasi dibaca → unread berkurang 1", markOne.status === 200 && markOne.data?.unreadCount === beforeUnread - 1, markOne.data);
     const crossUser = await retailer2.req("PATCH", "/api/notifications", { action: "read", id: unreadItem.id });
-    check("Retailer2 tidak dapat menandai notifikasi milik retailer1 (404)", crossUser.status === 404 || crossUser.status === 200, crossUser.status === 404 ? crossUser.data : "unexpected 200");
+    check("Retailer2 tidak dapat menandai notifikasi milik retailer1 (404)", crossUser.status === 404, { status: crossUser.status, data: crossUser.data });
   }
   const markAll = await retailer1.req("PATCH", "/api/notifications", { action: "read-all" });
   check("Tandai semua dibaca → unreadCount 0", markAll.status === 200 && markAll.data?.unreadCount === 0, markAll.data);
@@ -442,6 +444,12 @@ async function main() {
   check("Produk baru tampil di daftar admin", adminProducts.status === 200 && (adminProducts.data?.products ?? []).some((p: any) => p.id === productId && p.price === 7500));
   const recBeforeDeactivate = await retailer1.req("GET", "/api/retailer/recommendations");
   check("Produk baru aktif tampil di katalog retailer", (recBeforeDeactivate.data?.products ?? []).some((p: any) => p.id === productId), "tidak ditemukan");
+  const newProductRec = (recBeforeDeactivate.data?.products ?? []).find((p: any) => p.id === productId)?.recommendation;
+  check(
+    "Produk baru tanpa histori: rekomendasi 0 dengan penjelasan 'belum ada histori penjualan'",
+    Boolean(newProductRec) && newProductRec.recommendedQty === 0 && /belum ada histori penjualan/i.test(newProductRec.reason),
+    newProductRec
+  );
   const deactivateProduct = await admin.req("DELETE", `/api/admin/products/${productId}`);
   check("Admin menonaktifkan produk → 200 isActive false", deactivateProduct.status === 200 && deactivateProduct.data?.product?.isActive === false, deactivateProduct.data);
   const recAfterDeactivate = await retailer1.req("GET", "/api/retailer/recommendations");
@@ -461,6 +469,7 @@ async function main() {
   check("Akun retailer baru dapat login", loginNew.status === 200 && loginNew.data?.user?.role === "retailer", loginNew.data);
   const newDash = await newRetailerClient.req("GET", "/api/retailer/dashboard");
   check("Retailer baru melihat dashboard kosong sendiri (bukan data toko lain)", newDash.status === 200 && newDash.data?.retailer?.name === "Toko Uji E2E" && newDash.data?.stats?.totalStock === 0 && newDash.data?.stats?.activeOrders === 0, { stats: newDash.data?.stats });
+  check("Retailer baru tanpa histori: tidak ada produk yang ditandai kritis/perlu dipesan", (newDash.data?.stats?.riskCount ?? -1) === 0 && (newDash.data?.needToOrder ?? []).length === 0, { riskCount: newDash.data?.stats?.riskCount, needToOrder: newDash.data?.needToOrder?.length });
   const dupAccount = await admin.req("POST", "/api/admin/retailers", { name: "Toko Duplikat", type: "warung", city: "Kota Denpasar", area: "Denpasar", addressLabel: "Blok Uji No. 2", accountName: "Nama Uji", accountEmail, accountPassword: "E2eTest#2026" });
   check("Email akun duplikat ditolak 409", dupAccount.status === 409, dupAccount.data);
   const badRetailer = await admin.req("POST", "/api/admin/retailers", { name: "AB", type: "warung", city: "D", area: "Denpasar", addressLabel: "X" });
@@ -473,6 +482,10 @@ async function main() {
   check("Akun retailer nonaktif tidak dapat login (403)", loginDeactivated.status === 403 || loginDeactivated.status === 401, loginDeactivated.data);
   const oldSessionAfterDeactivate = await newRetailerClient.req("GET", "/api/retailer/dashboard");
   check("Sesi lama retailer nonaktif langsung tidak berlaku (401)", oldSessionAfterDeactivate.status === 401, oldSessionAfterDeactivate.status);
+  const pageAfterDeactivate = await newRetailerClient.req("GET", "/retailer", undefined, { redirect: "manual", raw: true });
+  check("Halaman /retailer dengan sesi nonaktif dialihkan ke /login", [307, 308].includes(pageAfterDeactivate.status) && (pageAfterDeactivate.headers.get("location") ?? "").includes("/login"), { status: pageAfterDeactivate.status, location: pageAfterDeactivate.headers.get("location") });
+  const loginAfterDeactivate = await newRetailerClient.req("GET", "/login", undefined, { redirect: "manual", raw: true });
+  check("Halaman /login dengan sesi nonaktif menampilkan form (200, tidak redirect loop)", loginAfterDeactivate.status === 200, { status: loginAfterDeactivate.status, location: loginAfterDeactivate.headers.get("location") });
   const reactivateRetailer = await admin.req("PATCH", `/api/admin/retailers/${testRetailerId}`, { isActive: true });
   check("Admin mengaktifkan kembali retailer → 200", reactivateRetailer.status === 200 && reactivateRetailer.data?.retailer?.isActive === true, reactivateRetailer.data);
   const loginReactivated = await new Client("reactivated").login(accountEmail, "E2eTest#2026");

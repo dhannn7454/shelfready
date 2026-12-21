@@ -129,7 +129,7 @@ function DashboardSkeleton() {
   return (
     <div>
       <Skeleton className="h-8 w-72" />
-      <Skeleton className="mt-2 h-4 w-96" />
+      <Skeleton className="mt-2 h-4 w-full max-w-96" />
       <Skeleton className="mt-6 h-64 w-full rounded-3xl" />
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -468,7 +468,7 @@ export default function RetailerDashboardPage() {
             <EmptyState
               icon={Sparkles}
               title="Belum ada rekomendasi pemesanan"
-              description="Stok seluruh produk diperkirakan masih mencukupi kebutuhan 7 hari ke depan. Catat penjualan & stok harian agar rekomendasi makin akurat."
+              description="Belum ada produk yang perlu dipesan saat ini — stok diperkirakan masih cukup, atau data penjualan belum tercatat. Catat penjualan & stok harian agar rekomendasi AI makin akurat."
               action={
                 <Button size="sm" variant="outline" asChild>
                   <Link href="/retailer/order">Tetap buka katalog</Link>

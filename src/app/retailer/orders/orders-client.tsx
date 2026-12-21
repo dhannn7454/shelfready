@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -146,7 +146,7 @@ export function OrdersClient() {
     return (
       <div>
         <Skeleton className="h-8 w-60" />
-        <Skeleton className="mt-2 h-4 w-96" />
+        <Skeleton className="mt-2 h-4 w-full max-w-96" />
         <div className="mt-6">
           <ListSkeleton />
         </div>
@@ -185,7 +185,7 @@ export function OrdersClient() {
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nomor pesanan atau nama produk…" className="pl-10" aria-label="Cari pesanan" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nomor pesanan atau nama produkâ€¦" className="pl-10" aria-label="Cari pesanan" />
           </div>
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger aria-label="Filter status">
@@ -277,7 +277,7 @@ export function OrdersClient() {
                         <div className="rounded-xl bg-neutral-50 px-3 py-2">
                           <p className="text-[10px] uppercase tracking-wide text-neutral-400">Isi pesanan</p>
                           <p className="mt-0.5 font-semibold text-brand-ink">
-                            {o.items.length} produk · {formatNumber(o.totalQty)} unit
+                            {o.items.length} produk Â· {formatNumber(o.totalQty)} unit
                           </p>
                         </div>
                       </div>
@@ -291,7 +291,7 @@ export function OrdersClient() {
                           ))}
                         </div>
                         <p className="min-w-0 flex-1 truncate text-xs text-neutral-500">
-                          {o.items.map((it) => `${it.productName} ${it.unitSize} (${it.qtyOrdered})`).join(" · ")}
+                          {o.items.map((it) => `${it.productName} ${it.unitSize} (${it.qtyOrdered})`).join(" Â· ")}
                         </p>
                       </div>
                     </div>
@@ -299,7 +299,7 @@ export function OrdersClient() {
                     <div className="flex shrink-0 flex-row items-center justify-between gap-4 border-t border-neutral-100 pt-3 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
                       <div className="text-left lg:text-right">
                         <p className="font-heading text-xl font-bold leading-none text-brand-ink">{formatRupiah(o.total)}</p>
-                        <p className="mt-1 text-[11px] text-neutral-400">{o.items.length} item · {formatNumber(o.totalQty)} unit</p>
+                        <p className="mt-1 text-[11px] text-neutral-400">{o.items.length} item Â· {formatNumber(o.totalQty)} unit</p>
                       </div>
                       <Button type="button" variant="outline" size="sm" onClick={() => setDetail(o)} className="group-hover:border-brand-red/30 group-hover:text-brand-red">
                         <Eye className="h-3.5 w-3.5" /> Lihat Detail
@@ -330,7 +330,7 @@ export function OrdersClient() {
                     <StatusBadge status={detail.status} />
                   </div>
                   <DialogDescription>
-                    Dipesan {formatDateTimeId(detail.createdAt)} · terakhir diperbarui {formatDateTimeId(detail.updatedAt)}
+                    Dipesan {formatDateTimeId(detail.createdAt)} Â· terakhir diperbarui {formatDateTimeId(detail.updatedAt)}
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -413,7 +413,7 @@ export function OrdersClient() {
                                 <div>
                                   <p className="whitespace-nowrap text-[13px] font-semibold text-brand-ink">{it.productName}</p>
                                   <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">
-                                    {it.sku} · {it.unitSize} · {it.packaging}
+                                    {it.sku} Â· {it.unitSize} Â· {it.packaging}
                                   </p>
                                 </div>
                               </div>
@@ -434,7 +434,7 @@ export function OrdersClient() {
                     </Table>
                   </div>
                   <div className="mt-3 flex items-center justify-between rounded-xl bg-neutral-50 px-4 py-3">
-                    <span className="text-xs text-neutral-500">Total {detail.items.length} produk · {formatNumber(detail.totalQty)} unit</span>
+                    <span className="text-xs text-neutral-500">Total {detail.items.length} produk Â· {formatNumber(detail.totalQty)} unit</span>
                     <span className="font-heading text-lg font-bold text-brand-red">{formatRupiah(detail.total)}</span>
                   </div>
                 </section>
@@ -512,13 +512,13 @@ export function OrdersClient() {
 
       {/* Petunjuk kecil tanggal hari ini untuk menghindari unused import */}
       <p className="mt-6 flex items-center gap-1.5 text-[11px] text-neutral-400">
-        <Truck className="h-3.5 w-3.5" /> Tanggal mengikuti zona waktu WIB · hari ini {formatDateId(todayWIB(), { withDay: true, long: true })}
+        <Truck className="h-3.5 w-3.5" /> Tanggal mengikuti zona waktu WIB Â· hari ini {formatDateId(todayWIB(), { withDay: true, long: true })}
         <History className="ml-2 h-3.5 w-3.5" /> Riwayat tersimpan permanen
         <CalendarDays className="ml-2 h-3.5 w-3.5" /> Lead time minimal 1 hari
       </p>
       {loading && data ? (
         <div className="pointer-events-none fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-brand-ink px-3.5 py-2 text-xs font-medium text-white shadow-xl">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Menyegarkan…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Menyegarkanâ€¦
         </div>
       ) : null}
     </div>
