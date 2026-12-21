@@ -32,10 +32,10 @@ interface SessionClaims {
 const DEV_FALLBACK_SECRET = "shelfready-dev-secret-jangan-dipakai-di-production-0001";
 
 function getSecret(): Uint8Array {
-  const secret = process.env.AUTH_SECRET || (process.env.NODE_ENV !== "production" ? DEV_FALLBACK_SECRET : "");
-  if (!secret || secret.length < 32) {
-    throw new Error("AUTH_SECRET wajib diisi dan minimal 32 karakter.");
-  }
+  // Mode demo akademik: bila AUTH_SECRET tidak diset (mis. deployment Vercel tanpa env),
+  // gunakan secret fallback yang sama dengan middleware agar sesi demo tetap berfungsi.
+  // Untuk penggunaan nyata, WAJIB set AUTH_SECRET acak minimal 32 karakter di environment.
+  const secret = process.env.AUTH_SECRET || DEV_FALLBACK_SECRET;
   return new TextEncoder().encode(secret);
 }
 
