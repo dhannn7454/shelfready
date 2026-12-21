@@ -525,6 +525,33 @@ Teks bahasa Inggris tersebut adalah paragraf deskripsi panjang di panel kiri hal
 
 ---
 
+## Tahap 12 — Publikasi GitHub & Deployment Vercel
+
+**Commit:** `845537d` (`fix(login): show demo auto-fill panel by default on production deployments`) + dokumentasi
+
+### Publikasi GitHub
+- Repositori dibuat di akun GitHub `dhannn7454`: **https://github.com/dhannn7454/shelfready** (awalnya private, lalu diubah **publik** atas permintaan pengguna).
+- seluruh 16 commit (hingga `5df19f6`) di-push ke branch `main`; diverifikasi SHA lokal = SHA remote dan tidak ada `.env`, `dev.db`, `predictions.json`, `node_modules`, `.next` yang ter-push.
+
+### Masalah pada Deployment Vercel (`https://shelfready-delta.vercel.app`)
+- Pengguna melaporkan fitur **"Isi otomatis" akun demo** belum tampil di situs Vercel.
+- Pemeriksaan awal: situs production masih menjalankan versi lama halaman login (masih ada paragraf deskripsi panjang; belum ada panel AKUN DEMO). Vercel terhubung ke repo GitHub dan otomatis membuat deployment saat `main` di-push.
+- Penyebab panel demo tidak muncul pada build production: logika lama `showDemo = NODE_ENV !== "production" || SHOW_DEMO_ACCOUNTS === "true"`, sedangkan env `SHOW_DEMO_ACCOUNTS` tidak diset di Vercel.
+- **Perbaikan:** `showDemo = process.env.SHOW_DEMO_ACCOUNTS !== "false"` — panel "AKUN DEMO" + tombol "Isi otomatis" kini tampil secara default, termasuk pada deployment demo Vercel; dapat disembunyikan dengan `SHOW_DEMO_ACCOUNTS="false"`. `.env.example` dan README diperbarui.
+- Commit `845537d` di-push ke `main` → Vercel otomatis membangun & men-deploy (±1 menit, status GitHub "Vercel — Deployment has completed").
+
+### Verifikasi Situs Live (Playwright terhadap https://shelfready-delta.vercel.app/login)
+- ✅ Panel **AKUN DEMO** + badge **DATA DUMMY** tampil; paragraf deskripsi panjang sudah tidak ada.
+- ✅ Tepat **3 akun** (Retailer, Admin Distributor, Manajer) dengan kredensial terlihat.
+- ✅ Ketiga tombol **"Isi otomatis"** mengisi email & password yang benar.
+- ⚠️ **Login ke backend production masih gagal (HTTP 500, "Terjadi kesalahan pada server")** — bukan karena UI, melainkan karena environment Vercel belum dikonfigurasi: database production (PostgreSQL `DATABASE_URL` + migrasi + seed) dan `AUTH_SECRET` belum tersedia. SQLite `dev.db` tidak di-commit dan filesystem Vercel serverless tidak persisten. Aplikasi di lokal (`localhost:3000`) berjalan penuh.
+- **Tindak lanjut yang diperlukan (di luar akses agen):** set environment variables di Vercel (`DATABASE_URL` PostgreSQL, `AUTH_SECRET` minimal 32 karakter, opsional `AI_SERVICE_URL`, `SHOW_DEMO_ACCOUNTS` default `true`), gunakan `prisma/schema.postgresql.prisma`, jalankan migrasi + seed ke database tersebut, lalu redeploy. Setelah itu login & seluruh fitur di situs Vercel akan berfungsi.
+
+### File yang Diubah
+`src/app/login/page.tsx`, `.env.example`, `README.md`, `DEVELOPMENT_LOG.md`.
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
