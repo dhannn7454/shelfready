@@ -1,0 +1,202 @@
+﻿// Prisma schema â€” ShelfReady (SQLite untuk pengembangan lokal)
+// Salin file ini menjadi prisma/schema.prisma saat deploy ke PostgreSQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  role         String // retailer | admin | manager
+  retailerId   String?        @map("retailer_id")
+  isActive     Boolean        @default(true) @map("is_active")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  retailer      Retailer?      @relation(fields: [retailerId], references: [id], onDelete: SetNull)
+  notifications Notification[]
+
+  @@index([retailerId])
+  @@index([role])
+  @@map("users")
+}
+
+model Retailer {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  type         String // warung | minimarket | restoran
+  city         String
+  area         String // wilayah distribusi
+  addressLabel String   @map("address_label")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  users       User[]
+  orders      Order[]
+  salesLogs   SalesLog[]
+  predictions Prediction[]
+
+  @@index([area])
+  @@index([type])
+  @@map("retailers")
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  sku          String   @unique
+  name         String
+  brand        String
+  category     String // cola | sprite | fanta | water
+  packaging    String // botol | kaleng
+  unitSize     String   @map("unit_size")
+  unitsPerCase Int      @map("units_per_case")
+  price        Int
+  accent       String   @default("#F40009")
+  description  String   @default("")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  orderItems  OrderItem[]
+  salesLogs   SalesLog[]
+  predictions Prediction[]
+
+  @@index([category])
+  @@map("products")
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  orderNo         String   @unique @map("order_no")
+  retailerId      String   @map("retailer_id")
+  status          String // Draft | Diajukan | Disetujui | Ditolak | Dijadwal Ulang | Dikirim | Diterima | Dibatalkan
+  requestedDate   String   @map("requested_date") // YYYY-MM-DD
+  approvedDate    String?  @map("approved_date") // tanggal kirim yang disetujui / hasil jadwal ulang
+  deliveredDate   String?  @map("delivered_date") // tanggal aktual diterima
+  adminNote       String?  @map("admin_note")
+  rejectReason    String?  @map("reject_reason")
+  rescheduleCount Int      @default(0) @map("reschedule_count")
+  submittedAt     DateTime? @map("submitted_at")
+  approvedAt      DateTime? @map("approved_at")
+  shippedAt       DateTime? @map("shipped_at")
+  receivedAt      DateTime? @map("received_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  retailer      Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  items         OrderItem[]
+  notifications Notification[]
+
+  @@index([retailerId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String  @map("order_id")
+  productId      String  @map("product_id")
+  qtyOrdered     Int     @map("qty_ordered")
+  qtyRecommended Int     @default(0) @map("qty_recommended")
+  unitPrice      Int     @map("unit_price")
+  aiSource       String? @map("ai_source") // model | fallback
+  confidence     Float?
+  reason         String?
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model SalesLog {
+  id         String   @id @default(cuid())
+  retailerId String   @map("retailer_id")
+  productId  String   @map("product_id")
+  date       String // YYYY-MM-DD
+  qtySold    Int      @map("qty_sold")
+  stockEnd   Int      @map("stock_end")
+  promoFlag  Boolean  @default(false) @map("promo_flag")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  retailer Retailer @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([retailerId, productId, date])
+  @@index([date])
+  @@index([retailerId, date])
+  @@map("sales_logs")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  orderId   String?  @map("order_id")
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model Prediction {
+  id               String   @id @default(cuid())
+  retailerId       String   @map("retailer_id")
+  productId        String   @map("product_id")
+  date             String // tanggal prediksi (YYYY-MM-DD)
+  predictedDemand  Float    @map("predicted_demand")
+  recommendedQty   Int      @map("recommended_qty")
+  actualQty        Float?   @map("actual_qty")
+  modelVersion     String   @map("model_version")
+  confidence       Float?
+  source           String   @default("model")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  retailer Retailer @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([retailerId, productId, date])
+  @@index([date])
+  @@map("predictions")
+}
+
+model ModelMetric {
+  id             String   @id @default(cuid())
+  modelVersion   String   @unique @map("model_version")
+  modelType      String   @map("model_type")
+  mae            Float
+  mape           Float
+  wape           Float
+  baselineMae    Float    @map("baseline_mae")
+  baselineMape   Float    @map("baseline_mape")
+  baselineWape   Float    @map("baseline_wape")
+  improvementPct Float    @map("improvement_pct")
+  trainingRows   Int      @map("training_rows")
+  testingRows    Int      @map("testing_rows")
+  targetAchieved Boolean  @default(false) @map("target_achieved")
+  trainedAt      DateTime @map("trained_at")
+  detailsJson    String   @map("details_json")
+
+  @@map("model_metrics")
+}
+
