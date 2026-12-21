@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 96.1%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 357.6 100% 47.8%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 4 100% 96.5%;
+    --accent-foreground: 357 100% 36%;
+    --destructive: 350 84% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 90%;
+    --input: 0 0% 87%;
+    --ring: 357.6 100% 47.8%;
+    --radius: 0.9rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading tracking-tight;
+  }
+
+  ::selection {
+    background: rgba(244, 0, 9, 0.14);
+    color: #171717;
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+@layer components {
+  .surface-card {
+    @apply rounded-2xl border border-black/[0.05] bg-white shadow-card;
+  }
+
+  .page-title {
+    @apply font-heading text-2xl font-bold tracking-tight text-brand-ink sm:text-[28px];
+  }
+
+  .page-subtitle {
+    @apply mt-1 text-sm leading-relaxed text-neutral-500;
+  }
+
+  .section-title {
+    @apply font-heading text-base font-semibold text-brand-ink;
+  }
+
+  .field-label {
+    @apply text-sm font-medium text-neutral-700;
+  }
+
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, #f40009 0%, #d60008 45%, #b90009 100%);
+  }
+
+  .bg-brand-radial {
+    background-image: radial-gradient(120% 120% at 0% 0%, #ff2a31 0%, #f40009 35%, #b90009 78%, #8a0006 100%);
+  }
+
+  .bg-dot-grid {
+    background-image: radial-gradient(rgba(23, 23, 23, 0.08) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .bg-bubble-pattern {
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0.14) 6px, transparent 7px),
+      radial-gradient(circle at 78% 18%, rgba(255, 255, 255, 0.1) 0, rgba(255, 255, 255, 0.1) 10px, transparent 11px),
+      radial-gradient(circle at 62% 74%, rgba(255, 255, 255, 0.1) 0, rgba(255, 255, 255, 0.1) 5px, transparent 6px);
+    background-size: 220px 220px, 300px 300px, 180px 180px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-slim::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-slim::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(23, 23, 23, 0.14);
+  }
+
+  .scrollbar-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .skeleton-shimmer {
+    @apply relative overflow-hidden bg-neutral-200/70;
+  }
+
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+}
+
+/* ── Recharts tuning ─────────────────────────────────────────────── */
+.recharts-cartesian-axis-tick text {
+  fill: #737373;
+  font-size: 12px;
+  font-family: Inter, sans-serif;
+}
+
+.recharts-cartesian-grid line {
+  stroke: rgba(23, 23, 23, 0.06);
+}
+
+.recharts-default-legend {
+  font-size: 12px;
+}
+
+.recharts-surface:focus {
+  outline: none;
+}
+
+.recharts-wrapper {
+  font-family: Inter, sans-serif;
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
