@@ -18,7 +18,9 @@ export default async function LoginPage() {
   const session = await getSession();
   if (session) redirect(ROLE_HOME[session.role]);
 
-  const showDemo = process.env.NODE_ENV !== "production" || process.env.SHOW_DEMO_ACCOUNTS === "true";
+  // Panel "AKUN DEMO" (Isi otomatis) tampil secara default — termasuk pada deployment demo
+  // akademik (Vercel production) — dan hanya disembunyikan bila SHOW_DEMO_ACCOUNTS="false".
+  const showDemo = process.env.SHOW_DEMO_ACCOUNTS !== "false";
   return (
     <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <LoginView showDemo={showDemo} />
