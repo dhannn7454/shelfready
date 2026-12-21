@@ -7,6 +7,7 @@ Dokumen ini mencatat proses pengembangan **ShelfReady — Predictive Ordering Po
 - **Panduan agent:** `AGENTS.md`
 - **Lingkungan:** Windows 11, Node.js v24.20.0, npm 11.19.0, Git 2.56.1, Python 3.12.8 (diinstal saat Tahap 0 karena belum tersedia di PATH), browser uji Microsoft Edge (Playwright headless).
 - **Tanggal data simulasi:** 21 Desember 2026 (WIB). Seed bersifat relatif terhadap tanggal berjalan, sehingga saat dijalankan di hari lain periode 12 bulan ikut bergeser.
+- **Keadaan database lokal final (setelah seed + train ulang):** 40 retailer · 12 produk · 7 pengguna · 175.200 sales_logs · 420 order · 791 notifikasi · 32.160 prediksi (31.680 backtest + 480 terbaru) · 1 model_metrics (`shelfready-gbr-20261221`).
 
 > **Catatan kejujuran data:** seluruh data adalah simulasi. KPI aktual dihitung dari database simulasi, bukan data riil Coca-Cola. Target bisnis dan estimasi awal dikutip dari PRD dan dipisahkan secara eksplisit di UI. Tidak ada metrik model yang dimanipulasi.
 
@@ -28,7 +29,8 @@ Dokumen ini mencatat proses pengembangan **ShelfReady — Predictive Ordering Po
 | 10 | `2e65fb3` | `fix: polish order detail modals and manager charts` |
 | 11 | `410e9eb` | `chore: refresh trained model artifacts` |
 | 12 | `65b04a7` | `test: add unit tests and end-to-end API test suite` |
-| 13 | (lihat `git log`) | `docs: add UI screenshots and finalize development log` |
+| 13 | `6268155` | `docs: add UI screenshots and finalize development log` |
+| 14 | `f71988e` | `test: align confidence label thresholds with final constants` |
 
 Tahap-tahap pada log di bawah dipetakan ke commit di atas; beberapa tahap berbagi commit yang sama karena saling bergantung (mis. backend order dan halaman retailer).
 
