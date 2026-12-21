@@ -1,0 +1,66 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+Thumbs.db
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
+.env
+.env*.local
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+
+# local database
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/*.db-shm
+/prisma/*.db-wal
+
+# python
+/ai-service/__pycache__/
+/ai-service/**/__pycache__/
+/ai-service/.venv/
+/ai-service/venv/
+*.pyc
+
+# AI artifacts: model.joblib & metrics.json ikut di-commit agar layanan AI siap deploy;
+# predictions.json (besar, sinkron ke DB lokal) & berkas sementara tidak di-commit.
+/ai-service/artifacts/predictions.json
+/ai-service/artifacts/*.csv
+/ai-service/artifacts/tmp/
+!/ai-service/artifacts/metrics.json
+!/ai-service/models/model.joblib
+
+# temporary
+/tmp/
+/test-results/
+/playwright-report/
+/screenshots/
