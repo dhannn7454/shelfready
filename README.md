@@ -219,8 +219,8 @@ Lihat `.env.example` untuk daftar lengkap.
 
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
-| `DATABASE_URL` | `file:./dev.db` | URL SQLite lokal / PostgreSQL deployment |
-| `AUTH_SECRET` | — | Secret penandatangan JWT (wajib diganti) |
+| `DATABASE_URL` | `file:./dev.db` | URL SQLite lokal / PostgreSQL (opsional di Vercel — mode demo otomatis memakai snapshot `prisma/demo.db.gz`) |
+| `AUTH_SECRET` | - | Secret penandatangan JWT (wajib untuk produksi nyata; bila kosong di Vercel/demo memakai fallback demo) |
 | `SESSION_TTL_HOURS` | `12` | Masa berlaku sesi |
 | `SHOW_DEMO_ACCOUNTS` | `true` (default) | Panel "AKUN DEMO" + tombol "Isi otomatis" tampil di `/login` secara default, termasuk di deployment demo Vercel. Isi `false` untuk menyembunyikannya pada deployment publik dengan data nyata |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` | Base URL layanan FastAPI |
@@ -378,36 +378,41 @@ Skenario yang diuji mencakup login valid/invalid, RBAC tiap role, kebocoran data
 
 ## Deployment
 
-### 1. Database PostgreSQL
+### Opsi A (Direkomendasikan untuk demo) — Vercel **tanpa database eksternal**
+Aplikasi sudah dilengkapi **mode demo mandiri** agar dapat berjalan di Vercel hanya dengan meng-import repositori GitHub — **tanpa set `DATABASE_URL`, `AUTH_SECRET`, atau environment variable apa pun**.
+
+Cara kerja:
+1. Snapshot database SQLite demo (`prisma/demo.db.gz`, ±7,5 MB) disertakan di repositori: 40 retailer, 12 SKU, 7 akun, 175.200 baris penjualan 12 bulan, 420 order, 791 notifikasi, model metrics, dan 2.400 prediksi.
+2. `next.config.ts` menyertakan snapshot tersebut ke setiap serverless function (`outputFileTracingIncludes`).
+3. Saat berjalan di Vercel (`VERCEL=1`), `src/lib/prisma.ts` mengekstrak snapshot ke folder sementara `os.tmpdir()` dan memakai Prisma dengan `datasourceUrl: file:/tmp/shelfready-demo.db`.
+4. `AUTH_SECRET` memakai fallback demo yang sama dengan middleware bila env tidak diset, sehingga login 3 akun demo langsung berfungsi.
+5. Bila `AI_SERVICE_URL` kosong, rekomendasi AI otomatis memakai **fallback baseline Moving Average 4 minggu** berlabel **"Estimasi Sederhana"** — halaman tetap berfungsi penuh.
+
+**Batasan mode demo ini:**
+- Data bersifat sementara: setiap *cold start* (instance serverless baru) database kembali ke snapshot awal. Pesanan/ubah data dari sesi demo dapat hilang saat instance didaur ulang.
+- Tidak cocok untuk data nyata atau multi-pengguna produksi.
+- Jika ingin AI model penuh di Vercel, deploy layanan FastAPI (Opsi C) lalu set `AI_SERVICE_URL` di Vercel.
+
+Langkah deploy: import `https://github.com/dhannn7454/shelfready` di Vercel → framework terdeteksi Next.js, build command dari `vercel.json` (`prisma generate && next build`) → Deploy. Selesai.
+
+### Opsi B (Produksi nyata) — PostgreSQL + environment variables
 1. Siapkan database PostgreSQL (Neon, Supabase, Railway, atau Render).
-2. Untuk deployment, gunakan skema PostgreSQL:
-   ```bash
-   cp prisma/schema.postgresql.prisma prisma/schema.prisma
-   ```
-   (Skema ini identik kecuali `provider = "postgresql"`.)
-3. Buat migrasi untuk PostgreSQL di lingkungan deploy:
-   ```bash
-   npx prisma migrate deploy
-   ```
-   > Untuk proyek ini, migrasi bawaan dibuat untuk SQLite. Saat pindah ke PostgreSQL, buat migrasi baru (`npx prisma migrate dev --name init_postgres`) terhadap database PostgreSQL, lalu commit.
-4. Jalankan seed bila ingin data demo: `npm run db:seed` (pastikan `DATABASE_URL` mengarah ke Postgres).
+2. Gunakan skema PostgreSQL: salin `prisma/schema.postgresql.prisma` → `prisma/schema.prisma` (identik kecuali `provider = "postgresql"`).
+3. Buat migrasi PostgreSQL (`npx prisma migrate dev --name init_postgres`) lalu `npx prisma migrate deploy` di lingkungan deploy.
+4. Jalankan seed: `npm run db:seed` (pastikan `DATABASE_URL` mengarah ke Postgres).
+5. Di Vercel, set env: `DATABASE_URL` (PostgreSQL), `AUTH_SECRET` (acak ≥32 karakter), `AI_SERVICE_URL`, `AI_SERVICE_TIMEOUT_MS`, dan `SHOW_DEMO_ACCOUNTS="false"` bila akun demo tidak ingin ditampilkan.
+6. Bila `DATABASE_URL` berisi PostgreSQL (`postgresql://…`), mode snapshot demo otomatis nonaktif dan Prisma memakai database eksternal tersebut (lihat `src/lib/prisma.ts`).
 
-### 2. Aplikasi web → Vercel
-1. Import repositori GitHub di Vercel.
-2. Tambahkan environment variables: `DATABASE_URL`, `AUTH_SECRET`, `AI_SERVICE_URL`, `AI_SERVICE_TIMEOUT_MS`.
-3. Build command: `prisma generate && next build`. Install command: `npm install`.
-4. Deploy. Route handler berjalan di Node.js runtime.
-
-### 3. Layanan AI → Railway / Render
+### Opsi C — Layanan AI → Railway / Render
 - **Railway:** buat service dari repo yang sama dengan *root directory* `ai-service`.
   - Build: `pip install -r requirements.txt`
   - Start: `uvicorn app:app --host 0.0.0.0 --port $PORT`
   - Model & artefak (`models/model.joblib` ±1,4 MB dan `artifacts/metrics.json`) sudah disertakan di repositori sehingga layanan siap jalan tanpa pelatihan ulang. `artifacts/predictions.json` (8 MB) tidak di-commit karena hanya dipakai untuk sinkronisasi ke database lokal.
   - Tersedia `ai-service/Dockerfile`, `ai-service/railway.json`, `ai-service/render.yaml`, dan `ai-service/Procfile`.
 - **Render:** gunakan `ai-service/render.yaml` (Blueprint) atau buat Web Service dengan konfigurasi yang sama.
-- Setelah URL publik layanan AI didapat, perbarui `AI_SERVICE_URL` di Vercel.
+- Setelah URL publik layanan AI didapat, perbarui `AI_SERVICE_URL` di Vercel (opsional; tanpa itu Vercel memakai fallback "Estimasi Sederhana").
 
-> **Catatan:** Jangan meng-commit `.env`, model biner besar, atau artefak rahasia. Untuk demo lokal, latih model dengan `npm run ai:train`.
+> **Catatan:** Jangan meng-commit `.env` atau kredensial asli. Snapshot `prisma/demo.db.gz` hanya berisi data simulasi. Untuk demo lokal, latih model dengan `npm run ai:train`.
 
 ---
 

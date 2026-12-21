@@ -57,7 +57,10 @@ function resolveBundledDemoDatabaseUrl(): string | null {
 }
 
 function createPrismaClient(): PrismaClient {
-  const useBundledDemo = process.env.VERCEL === "1" || process.env.USE_BUNDLED_DEMO_DB === "1";
+  const databaseUrl = process.env.DATABASE_URL;
+  // Database eksternal (mis. PostgreSQL) yang dikonfigurasi selalu diutamakan di atas snapshot demo.
+  const hasExternalDatabase = Boolean(databaseUrl && !databaseUrl.startsWith("file:"));
+  const useBundledDemo = process.env.USE_BUNDLED_DEMO_DB === "1" || (process.env.VERCEL === "1" && !hasExternalDatabase);
   if (useBundledDemo) {
     const url = resolveBundledDemoDatabaseUrl();
     if (url) {

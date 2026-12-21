@@ -552,6 +552,41 @@ Teks bahasa Inggris tersebut adalah paragraf deskripsi panjang di panel kiri hal
 
 ---
 
+## Tahap 13 — Mode Demo Vercel Tanpa Database Eksternal
+
+**Commit:** `feat(demo): run on Vercel without external database via bundled SQLite snapshot` (lihat `git log`)
+
+### Permintaan Pengguna
+> "kalo tanpa database bisa gak, karna ini cuma akun demo aja"
+
+Setelah panel "Isi otomatis" tampil di Vercel, login masih gagal (HTTP 500) karena Vercel tidak memiliki database production. Pengguna meminta aplikasi dapat dipakai untuk akun demo **tanpa setup database**.
+
+### Solusi: Snapshot SQLite Demo Bawaan
+- Dibuat snapshot `prisma/demo.db.gz` (**±7,5 MB**, hasil kompresi database demo 48,5 MB) dari database seed bersih: 40 retailer, 12 produk, 7 akun, **175.200 baris `sales_logs` 12 bulan penuh**, 420 order, 1.691 item, 791 notifikasi, 1 `model_metrics`, dan 2.400 prediksi (480 terbaru + 1.920 backtest; cukup untuk halaman evaluasi karena kurva & contoh tersimpan di `details_json`).
+- `next.config.ts`: `outputFileTracingIncludes: { "/**/*": ["./prisma/demo.db.gz"] }` — snapshot disertakan ke setiap serverless function (diverifikasi ada di `.nft.json` untuk route API & halaman).
+- `src/lib/prisma.ts`: saat `VERCEL=1` dan tidak ada database eksternal (`DATABASE_URL` kosong/`file:`), snapshot didekompresi sekali per instance ke `os.tmpdir()/shelfready-demo.db` (tulis atomik via file sementara + rename) lalu Prisma dibuat dengan `datasourceUrl: file:<tmp>`. Bila `DATABASE_URL` berisi PostgreSQL, database eksternal tetap diutamakan. Di lokal tanpa env Vercel, perilaku tetap memakai `DATABASE_URL` dari `.env`; mode snapshot dapat diuji lokal dengan `USE_BUNDLED_DEMO_DB=1`.
+- `src/lib/auth.ts`: `AUTH_SECRET` memakai fallback demo yang sama dengan middleware bila env tidak diset (untuk produksi nyata tetap wajib set `AUTH_SECRET`).
+- Tanpa `AI_SERVICE_URL`, rekomendasi otomatis memakai fallback baseline MA4 berlabel **"Estimasi Sederhana"** (tetap berfungsi penuh).
+- `.gitignore`: snapshot demo di-commit (hanya data simulasi, bukan rahasia).
+
+### Hasil Pengujian
+- **Lokal (mode snapshot, port 3100):** `/login` 200; login retailer 200; `/api/auth/me`, dashboard (total stok 421, 2 produk berisiko, 9 produk direkomendasikan), rekomendasi (model saat AI lokal aktif), KPI manajer 12 bulan (370 pesanan, stockout 3,19%, 13 titik tren) semuanya 200; file sementara 48,5 MB terbentuk di `%TEMP%`.
+- **Vercel (production, otomatis deploy dari `main`):** status deployment **success**.
+  - `POST /api/auth/login` retailer → **200** dalam ±1,7 dtk (termasuk cold start ekstrak snapshot) + cookie sesi; admin & manajer juga 200.
+  - `/api/auth/me` 200; `/api/retailer/dashboard` 200 (data lengkap); `/api/retailer/recommendations` 200 dengan `source: fallback`, `fallbackReason: "Layanan AI tidak dikonfigurasi (AI_SERVICE_URL kosong)"`, 12 produk; `/api/manager/kpi?period=all` 200 (370 pesanan, stockout 3,19%, MAPE 5,97); `/api/admin/dashboard` 200 (420 order, 18 menunggu, 40 retailer aktif).
+  - **Playwright live:** 7/7 lulus — panel AKUN DEMO tampil, 3 akun, ketiga tombol "Isi otomatis" mengisi kredensial, dan klik **Masuk ke Dashboard** berhasil masuk ke `/retailer`.
+- **Build lokal:** `tsc --noEmit`, `eslint .`, `next build` bersih; trace check memastikan `demo.db.gz` ikut di route API dan halaman.
+
+### Batasan (didokumentasikan di README)
+- Data bersifat sementara: setiap *cold start* instance Vercel mengembalikan database ke snapshot awal; perubahan (mis. order baru) dapat hilang saat instance didaur ulang.
+- Hanya untuk demo akademik; untuk produksi nyata gunakan PostgreSQL + `AUTH_SECRET` + migrasi/seed (Opsi B di README).
+- Tanpa layanan AI yang di-deploy, rekomendasi di Vercel memakai fallback "Estimasi Sederhana" (bukan model penuh).
+
+### File yang Diubah / Ditambah
+`prisma/demo.db.gz` (baru), `src/lib/prisma.ts`, `src/lib/auth.ts`, `next.config.ts`, `.env.example`, `README.md`, `DEVELOPMENT_LOG.md`.
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
