@@ -414,7 +414,7 @@ export function AdminOrdersClient() {
 
       {/* Dialog detail pesanan */}
       <Dialog open={Boolean(detail)} onOpenChange={closeDetail}>
-        <DialogContent className="flex max-w-[840px] flex-col gap-0 overflow-hidden p-0">
+        <DialogContent className="flex max-w-[900px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[900px]">
           {detail ? (
             <>
               <div className="shrink-0 border-b border-neutral-100 px-6 pb-5 pt-6">
@@ -493,26 +493,26 @@ export function AdminOrdersClient() {
                       <TableBody>
                         {detail.items.map((it) => (
                           <TableRow key={it.id} className="hover:bg-transparent">
-                            <TableCell className="pl-4">
+                            <TableCell className="min-w-[230px] pl-4">
                               <div className="flex items-center gap-3">
                                 <div className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-50">
                                   <ProductVisual product={{ name: it.productName, brand: it.brand, category: it.category, packaging: it.packaging, unitSize: it.unitSize, accent: it.accent }} uid={`adm-${it.id}`} className="h-10" />
                                 </div>
                                 <div>
-                                  <p className="text-[13px] font-semibold text-brand-ink">{it.productName}</p>
-                                  <p className="text-[11px] text-neutral-400">
+                                  <p className="whitespace-nowrap text-[13px] font-semibold text-brand-ink">{it.productName}</p>
+                                  <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">
                                     {it.sku} · {it.unitSize} · {it.packaging}
                                   </p>
                                 </div>
                               </div>
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-xs">{formatRupiah(it.unitPrice)}</TableCell>
-                            <TableCell className="text-center font-semibold text-brand-ink">{formatNumber(it.qtyOrdered)}</TableCell>
-                            <TableCell className="text-center">
+                            <TableCell className="whitespace-nowrap text-center font-semibold text-brand-ink">{formatNumber(it.qtyOrdered)}</TableCell>
+                            <TableCell className="whitespace-nowrap text-center" title={it.confidence ? `Tingkat keyakinan rekomendasi AI: ${Math.round(it.confidence * 100)}%` : undefined}>
                               <span className="text-xs font-medium text-neutral-600">{formatNumber(it.qtyRecommended)}</span>
                               <p className={cn("mt-0.5 text-[10px]", it.qtyOrdered === it.qtyRecommended ? "text-emerald-600" : "text-amber-600")}>
                                 {it.qtyOrdered === it.qtyRecommended ? "sesuai" : it.qtyOrdered > it.qtyRecommended ? "di atas AI" : "di bawah AI"}
-                                {it.confidence ? ` · keyakinan ${Math.round(it.confidence * 100)}%` : ""}
+                                {it.confidence ? ` · ${Math.round(it.confidence * 100)}%` : ""}
                               </p>
                             </TableCell>
                             <TableCell className="pr-4 text-right font-semibold text-brand-ink">{formatRupiah(it.subtotal)}</TableCell>

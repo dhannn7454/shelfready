@@ -320,7 +320,7 @@ export function OrdersClient() {
 
       {/* Dialog detail pesanan */}
       <Dialog open={Boolean(detail)} onOpenChange={closeDetail}>
-        <DialogContent className="flex max-w-[820px] flex-col gap-0 overflow-hidden p-0">
+        <DialogContent className="flex max-w-[820px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[820px]">
           {detail ? (
             <>
               <div className="shrink-0 border-b border-neutral-100 px-6 pb-5 pt-6">
@@ -411,8 +411,8 @@ export function OrdersClient() {
                                   <ProductVisual product={{ name: it.productName, brand: it.brand, category: it.category, packaging: it.packaging, unitSize: it.unitSize, accent: it.accent }} uid={`det-${it.id}`} className="h-10" />
                                 </div>
                                 <div>
-                                  <p className="text-[13px] font-semibold text-brand-ink">{it.productName}</p>
-                                  <p className="text-[11px] text-neutral-400">
+                                  <p className="whitespace-nowrap text-[13px] font-semibold text-brand-ink">{it.productName}</p>
+                                  <p className="mt-0.5 whitespace-nowrap text-[11px] text-neutral-400">
                                     {it.sku} · {it.unitSize} · {it.packaging}
                                   </p>
                                 </div>

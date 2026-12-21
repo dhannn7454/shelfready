@@ -418,7 +418,7 @@ export default function AdminProductsPage() {
 
       {/* Modal tambah / ubah produk */}
       <Dialog open={formOpen} onOpenChange={(open) => !saving && setFormOpen(open)}>
-        <DialogContent className="max-w-[680px]">
+        <DialogContent className="max-w-[700px] sm:max-w-[700px]">
           <DialogHeader>
             <DialogTitle>{editing ? `Ubah Produk ${editing.sku}` : "Tambah Produk Baru"}</DialogTitle>
             <DialogDescription>

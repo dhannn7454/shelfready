@@ -236,6 +236,29 @@ export function OrderTrendChart({
 // ─────────────────────────────────────────────────────────────────────────────
 // Manajer — penjualan per produk (bar horizontal)
 // ─────────────────────────────────────────────────────────────────────────────
+/** Tick kategori satu baris (tidak terpotong ke beberapa baris) untuk bar chart horizontal. */
+function CategoryTick({
+  x,
+  y,
+  payload,
+  maxChars = 28,
+  fontSize = 10.5,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value?: string | number };
+  maxChars?: number;
+  fontSize?: number;
+}) {
+  const full = String(payload?.value ?? "");
+  const label = full.length > maxChars ? `${full.slice(0, maxChars - 1)}…` : full;
+  return (
+    <text x={Number(x) - 4} y={Number(y) + 3.5} textAnchor="end" fill="#525252" fontSize={fontSize}>
+      {label}
+    </text>
+  );
+}
+
 export function ProductSalesChart({
   data,
   height = 320,
@@ -249,7 +272,7 @@ export function ProductSalesChart({
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 46, left: 0, bottom: 0 }} barCategoryGap="26%">
           <CartesianGrid horizontal={false} strokeDasharray="3 3" />
           <XAxis type="number" hide />
-          <YAxis type="category" dataKey="label" width={152} tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: "#525252" }} interval={0} />
+          <YAxis type="category" dataKey="label" width={164} tickLine={false} axisLine={false} tick={<CategoryTick maxChars={27} />} interval={0} />
           <Tooltip cursor={{ fill: "rgba(23,23,23,0.035)" }} content={<ChartTooltip formatter={(v) => `${formatNumber(v)} unit terjual`} />} />
           <Bar dataKey="qtySold" name="Unit terjual" radius={[0, 8, 8, 0]} barSize={16} isAnimationActive={false}>
             {data.map((entry, index) => (
@@ -472,7 +495,7 @@ export function FeatureImportanceChart({
         <BarChart data={chartData} layout="vertical" margin={{ top: 2, right: 44, left: 0, bottom: 0 }} barCategoryGap="22%">
           <CartesianGrid horizontal={false} strokeDasharray="3 3" />
           <XAxis type="number" hide />
-          <YAxis type="category" dataKey="label" width={196} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "#525252" }} interval={0} />
+          <YAxis type="category" dataKey="label" width={200} tickLine={false} axisLine={false} tick={<CategoryTick maxChars={34} fontSize={10} />} interval={0} />
           <Tooltip cursor={{ fill: "rgba(23,23,23,0.035)" }} content={<ChartTooltip formatter={(v) => `${formatNumber(v, 2)}% kontribusi`} />} />
           <Bar dataKey="importance" name="Kontribusi" fill="#F40009" fillOpacity={0.88} radius={[0, 7, 7, 0]} barSize={12} isAnimationActive={false}>
             <LabelList dataKey="importance" position="right" formatter={(v: unknown) => `${formatNumber(Number(v), 1)}%`} style={{ fontSize: 10.5, fill: "#525252", fontWeight: 600 }} />
