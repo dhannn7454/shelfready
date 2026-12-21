@@ -6,15 +6,14 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
+  Check,
+  Copy,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  ShieldCheck,
   Sparkles,
-  Store,
-  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo, Bubbles, CocaColaWordmark, WaveDivider } from "@/components/brand/logo";
@@ -22,10 +21,11 @@ import { ProductVisual, type ProductVisualProduct } from "@/components/product/p
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROLE_HOME, ROLE_LABEL, isRole, type Role } from "@/lib/constants";
+import { ROLE_HOME, isRole, type Role } from "@/lib/constants";
 import { DISCLAIMER } from "@/lib/constants";
 import { apiRequest } from "@/lib/hooks";
 import { canAccessPath } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 
 const SHOWCASE: Array<ProductVisualProduct & { uid: string; rotate: string; height: string; delay: string }> = [
   { uid: "login-cc", sku: "CC-ORG-390B", name: "Coca-Cola Original", brand: "Coca-Cola", category: "cola", packaging: "botol", unitSize: "390 ml", accent: "#F40009", rotate: "-rotate-6", height: "h-[210px] sm:h-[240px]", delay: "0s" },
@@ -34,10 +34,18 @@ const SHOWCASE: Array<ProductVisualProduct & { uid: string; rotate: string; heig
   { uid: "login-zero", sku: "CC-ZRO-250K", name: "Coca-Cola Zero Sugar", brand: "Coca-Cola", category: "cola", packaging: "kaleng", unitSize: "250 ml", accent: "#171717", rotate: "rotate-6", height: "h-[176px] sm:h-[200px]", delay: "0.4s" },
 ];
 
-const DEMO_ACCOUNTS: Array<{ role: Role; email: string; password: string; icon: typeof Store; hint: string }> = [
-  { role: "retailer", email: "retailer1@demo.shelfready.id", password: "Retailer#2026", icon: Store, hint: "Pesan & pantau stok" },
-  { role: "admin", email: "admin@demo.shelfready.id", password: "Admin#2026", icon: ShieldCheck, hint: "Proses pesanan" },
-  { role: "manager", email: "manager@demo.shelfready.id", password: "Manager#2026", icon: UserRound, hint: "Lihat KPI & model" },
+interface DemoAccount {
+  role: Role;
+  label: string;
+  email: string;
+  password: string;
+}
+
+/** Tiga akun demo — satu untuk setiap peran (Retailer, Admin Distributor, Manajer). */
+const DEMO_ACCOUNTS: DemoAccount[] = [
+  { role: "retailer", label: "Retailer", email: "retailer1@demo.shelfready.id", password: "Retailer#2026" },
+  { role: "admin", label: "Admin Distributor", email: "admin@demo.shelfready.id", password: "Admin#2026" },
+  { role: "manager", label: "Manajer", email: "manager@demo.shelfready.id", password: "Manager#2026" },
 ];
 
 interface FieldErrors {
@@ -55,7 +63,8 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [selectedDemo, setSelectedDemo] = useState<Role | null>(null);
+  const [selectedDemo, setSelectedDemo] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   function validate(): boolean {
     const next: FieldErrors = {};
@@ -92,13 +101,25 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
     }
   }
 
-  function fillDemo(account: (typeof DEMO_ACCOUNTS)[number]) {
+  function fillDemo(account: DemoAccount) {
     setEmail(account.email);
     setPassword(account.password);
     setErrors({});
     setFormError(null);
-    setSelectedDemo(account.role);
-    toast.info(`Akun demo ${ROLE_LABEL[account.role]} terisi. Klik "Masuk ke Dashboard".`);
+    setSelectedDemo(account.email);
+    toast.info(`Akun demo ${account.label} terisi. Klik "Masuk ke Dashboard".`);
+  }
+
+  async function copyCredential(text: string, key: string) {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard tidak tersedia");
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      toast.success("Kredensial disalin ke clipboard.");
+      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1600);
+    } catch {
+      toast.error("Gagal menyalin otomatis. Silakan salin manual dari kotak kredensial.");
+    }
   }
 
   const fadeUp = reduceMotion
@@ -135,16 +156,13 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
                 <br />
                 <span className="text-white/90">Restock Smarter.</span>
               </h1>
-              <p className="mt-5 max-w-[480px] text-[15px] leading-relaxed text-white/80">
-                Portal pemesanan retailer dengan rekomendasi jumlah order berbasis AI. Prediksi permintaan tujuh hari ke depan dari histori penjualan dan stok toko Anda — kurangi stok kosong, hindari kelebihan stok.
-              </p>
             </motion.div>
 
             <motion.div
               {...(reduceMotion
                 ? {}
                 : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] as const } })}
-              className="relative mt-8 flex items-end gap-1 pl-1 xl:mt-10 xl:gap-3"
+              className="relative mt-10 flex items-end gap-1 pl-1 xl:mt-12 xl:gap-3"
             >
               <div className="pointer-events-none absolute bottom-3 left-1/2 h-40 w-[420px] -translate-x-1/2 rounded-[100%] bg-white/10 blur-2xl" aria-hidden="true" />
               {SHOWCASE.map((p) => (
@@ -179,7 +197,7 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
       </section>
 
       {/* ── Panel kanan: formulir masuk ──────────────────────────────── */}
-      <section className="relative flex min-h-screen flex-col bg-[#FCFCFC] px-5 py-6 sm:px-10 lg:px-14 xl:px-20">
+      <section className="relative flex min-h-screen flex-col bg-[#FCFCFC] px-5 py-6 sm:px-10 lg:px-10 xl:px-12">
         {/* Header merah ringkas untuk mobile/tablet */}
         <div className="bg-brand-radial relative mb-6 overflow-hidden rounded-3xl px-5 pb-9 pt-5 text-white shadow-lift lg:hidden">
           <div className="bg-bubble-pattern pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
@@ -196,12 +214,13 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
           <WaveDivider className="h-10" />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-4">
+        <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-center py-4">
           <motion.div
             {...(reduceMotion
               ? {}
               : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] as const } })}
           >
+            <div className="mx-auto w-full max-w-[440px]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-red/15 bg-brand-red/[0.06] px-3 py-1 text-[11px] font-semibold text-brand-deep">
               <Sparkles className="h-3.5 w-3.5" />
               Portal Pemesanan Retailer
@@ -242,6 +261,7 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
+                      setSelectedDemo(null);
                       if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
                     }}
                     aria-invalid={Boolean(errors.email)}
@@ -272,6 +292,7 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
+                      setSelectedDemo(null);
                       if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
                     }}
                     aria-invalid={Boolean(errors.password)}
@@ -303,45 +324,98 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
                   </>
                 ) : (
                   <>
+                    <Lock className="h-4 w-4" />
                     Masuk ke Dashboard
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
               </Button>
             </form>
+            </div>
 
+            {/* Panel akun demo — 3 akun (Retailer, Admin Distributor, Manajer) dengan kredensial terlihat & tombol isi otomatis */}
             {showDemo && (
-              <div className="mt-7 rounded-2xl border border-dashed border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-neutral-700">Akun demo (mode pengembangan)</p>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">Klik untuk mengisi</span>
+              <div className="mt-7 rounded-2xl border border-dashed border-neutral-300 bg-[#F8F7F4] p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-heading text-[17px] font-extrabold uppercase tracking-wide text-brand-ink">Akun Demo</h3>
+                  <span className="shrink-0 rounded-md border border-neutral-300 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">
+                    Data Dummy
+                  </span>
                 </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+                  Pilih akun untuk mengisi formulir secara otomatis, atau salin kredensialnya secara manual dengan mengklik kotak email/password.
+                </p>
+
+                <ul className="mt-4 space-y-2.5">
                   {DEMO_ACCOUNTS.map((acc) => {
-                    const Icon = acc.icon;
-                    const active = selectedDemo === acc.role;
+                    const active = selectedDemo === acc.email;
+                    const emailKey = `email-${acc.email}`;
+                    const passKey = `pass-${acc.email}`;
                     return (
-                      <button
-                        key={acc.role}
-                        type="button"
-                        onClick={() => fillDemo(acc)}
-                        className={`group rounded-xl border px-3 py-2.5 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/40 ${
-                          active
-                            ? "border-brand-red/40 bg-brand-red/[0.05] shadow-sm"
-                            : "border-neutral-200 bg-white hover:border-brand-red/30 hover:bg-brand-red/[0.03]"
-                        }`}
+                      <li
+                        key={acc.email}
+                        className={cn(
+                          "rounded-xl border bg-white p-3 transition-all duration-200",
+                          active ? "border-brand-red/45 shadow-sm ring-2 ring-brand-red/10" : "border-neutral-200 hover:border-neutral-300"
+                        )}
                       >
-                        <span className="flex items-center gap-1.5">
-                          <Icon className={`h-3.5 w-3.5 ${active ? "text-brand-red" : "text-neutral-400 group-hover:text-brand-red"}`} />
-                          <span className="text-xs font-semibold text-brand-ink">{ROLE_LABEL[acc.role]}</span>
-                        </span>
-                        <span className="mt-1 block text-[10px] leading-snug text-neutral-400">{acc.hint}</span>
-                      </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-600">
+                            {acc.label}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void copyCredential(acc.email, emailKey)}
+                            title="Klik untuk menyalin email"
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-mono text-[11px] text-neutral-700 transition-colors hover:border-brand-red/30 hover:bg-brand-red/[0.04] hover:text-brand-red focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/40"
+                          >
+                            <span className="truncate">{acc.email}</span>
+                            {copiedKey === emailKey ? <Check className="h-3 w-3 shrink-0 text-emerald-600" /> : <Copy className="h-3 w-3 shrink-0 text-neutral-400" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void copyCredential(acc.password, passKey)}
+                            title="Klik untuk menyalin password"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-brand-red/15 bg-brand-red/[0.06] px-2 py-1 font-mono text-[11px] font-semibold text-brand-deep transition-colors hover:border-brand-red/35 hover:bg-brand-red/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/40"
+                          >
+                            {acc.password}
+                            {copiedKey === passKey ? <Check className="h-3 w-3 shrink-0 text-emerald-600" /> : <Copy className="h-3 w-3 shrink-0 text-brand-red/60" />}
+                          </button>
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => fillDemo(acc)}
+                            aria-label={`Isi otomatis akun ${acc.label}`}
+                            className={cn(
+                              "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-[11px] font-bold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/40 active:scale-[0.98]",
+                              active
+                                ? "border-brand-red bg-brand-red text-white shadow-sm shadow-brand-red/25 hover:bg-brand-deep"
+                                : "border-neutral-300 bg-white text-neutral-800 hover:border-brand-red hover:text-brand-red"
+                            )}
+                          >
+                            {active ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" /> Terisi otomatis
+                              </>
+                            ) : (
+                              "Isi otomatis"
+                            )}
+                          </button>
+                          {active ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                              <Check className="h-3.5 w-3.5 shrink-0" /> Form terisi — klik &ldquo;Masuk ke Dashboard&rdquo;.
+                            </span>
+                          ) : null}
+                        </div>
+                      </li>
                     );
                   })}
-                </div>
-                <p className="mt-3 text-[10px] leading-relaxed text-neutral-400">
-                  Retailer: <span className="font-medium text-neutral-500">retailer1–retailer5@demo.shelfready.id</span> / Retailer#2026. Seluruh akun memakai data simulasi.
+                </ul>
+
+                <p className="mt-4 border-t border-neutral-200 pt-3 text-[11px] leading-relaxed text-neutral-500">
+                  Akun demo hanya untuk penilaian proyek. Jangan dipakai di lingkungan produksi dengan data nyata. Seluruh akun memakai data simulasi.
                 </p>
               </div>
             )}

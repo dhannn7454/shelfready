@@ -494,6 +494,37 @@ Setelah aplikasi berjalan, dilakukan audit ulang terhadap sisa masalah kecil yan
 
 ---
 
+## Tahap 11 — Penyegaran Halaman Login (Permintaan Pengguna)
+
+**Commit:** `style: refresh login page with three-account demo panel` (lihat `git log`)
+
+### Permintaan
+> "A retailer ordering portal with AI-based order quantity recommendations. Predict demand seven days in advance from your sales history and store inventory—reduce out-of-stock and avoid overstocking. tolong hilangkan tulisan diatas dan tambahkan seperti gambar ini di halaman depan juga agar mudah dalam login (3 saja sesuai dengan yang di prompt sebelumnya)"
+
+Teks bahasa Inggris tersebut adalah paragraf deskripsi panjang di panel kiri halaman login (hasil terjemahan dari kalimat "Portal pemesanan retailer dengan rekomendasi jumlah order berbasis AI. Prediksi permintaan tujuh hari ke depan…"). Pengguna meminta paragraf itu dihapus dan panel akun demo dibuat seperti gambar referensi: kotak "AKUN DEMO" dengan badge "DATA DUMMY", kredensial terlihat (role, email, password), dan tombol "Isi otomatis" — cukup **3 akun** (satu per peran) sesuai permintaan awal.
+
+### Perubahan
+- **Menghapus paragraf deskripsi panjang** di panel kiri halaman login; panel kiri kini hanya memuat identitas ShelfReady, wordmark Coca-Cola, tagline *"Refresh Your Business. Restock Smarter."*, ilustrasi produk, statistik 40/12/7 hari, dan footer disclaimer. Header mobile juga tetap ringkas (logo + tagline).
+- **Panel AKUN DEMO baru** di bawah form login (gaya sesuai gambar referensi, disesuaikan dengan tema ShelfReady):
+  - Header "AKUN DEMO" + badge "DATA DUMMY"; teks bantuan "Pilih akun untuk mengisi formulir secara otomatis, atau salin kredensialnya secara manual…".
+  - **3 akun saja**: `RETAILER` — retailer1@demo.shelfready.id / Retailer#2026; `ADMIN DISTRIBUTOR` — admin@demo.shelfready.id / Admin#2026; `MANAJER` — manager@demo.shelfready.id / Manager#2026.
+  - Setiap akun berupa kartu dengan chip role, chip email, chip password (warna merah lembut), tombol **"Isi otomatis"** di bawahnya; setelah diklik tombol berubah menjadi "Terisi otomatis" + pesan "Form terisi — klik 'Masuk ke Dashboard'".
+  - Chip email & password dapat diklik untuk menyalin ke clipboard (dengan ikon Copy/Check dan toast).
+  - Catatan bawah: "Akun demo hanya untuk penilaian proyek. Jangan dipakai di lingkungan produksi dengan data nyata. Seluruh akun memakai data simulasi."
+  - Mengedit email/password manual akan menghapus status "Terisi otomatis".
+- Tetap hanya tampil bila `showDemo` aktif (mode development atau `SHOW_DEMO_ACCOUNTS="true"` untuk demo lokal build production).
+- Tangkapan layar login di `docs/screenshots/01-login-desktop.png` & `02-login-mobile.png` diperbarui.
+
+### File yang Diubah
+`src/app/login/login-view.tsx`, `docs/screenshots/01-login-desktop.png`, `docs/screenshots/02-login-mobile.png`, `DEVELOPMENT_LOG.md`.
+
+### Hasil Pengujian
+- `npx tsc --noEmit`, `npm run lint`: bersih · `npm run build`: sukses.
+- Uji Playwright halaman login (desktop 1440×960 & mobile 390×844): **11/11 lulus** — paragraf panjang sudah tidak ada, tagline tetap tampil, panel AKUN DEMO + badge DATA DUMMY tampil, tepat 3 akun, seluruh kredensial terlihat, ketiga tombol "Isi otomatis" mengisi email & password yang benar, login via "Isi otomatis Retailer" berhasil masuk `/retailer`, tidak ada overflow horizontal di mobile, **0 error console**.
+- Server production dijalankan ulang (detached); `/login` 200, layanan AI `/health` 200, database demo tetap bersih (tidak di-seed ulang karena perubahan hanya di UI login).
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
