@@ -9,6 +9,7 @@ import "@fontsource/poppins/700.css";
 import "@fontsource/poppins/800.css";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { BackgroundMusic } from "@/components/layout/background-music";
 
 export const metadata: Metadata = {
   title: {
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="id">
       <body className="min-h-screen bg-background font-sans text-foreground">
         {children}
+        <BackgroundMusic />
         <Toaster
           position="top-right"
           richColors

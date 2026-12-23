@@ -688,6 +688,30 @@ Menyambungkan ShelfReady dari SQLite lokal ke Supabase PostgreSQL tanpa merusak 
 
 ---
 
+## Tahap 17 — Musik Latar (YouTube) dengan Tombol Hidupkan/Matikan
+
+### Permintaan Pengguna
+Menambahkan musik latar dari video YouTube `https://youtu.be/e9FyikwA8LY` ke aplikasi beserta fitur untuk menghidupkan dan mengaktifkan audionya.
+
+### Implementasi
+- `src/components/layout/background-music.tsx` (baru, client component):
+  - Memutar video YouTube `e9FyikwA8LY` ("Background Music Loop (\"Buy the World a Coke\" instrumental) | The Very Best of Coca-Cola" — kanal VJ) lewat **YouTube IFrame Player API** resmi; audio **tidak diunduh/diekstrak** ke repositori (tautan & atribusi ada di `title` tombol).
+  - Tombol pill mengambang di kanan bawah (semua halaman): label `Musik Latar` (mati) → `Memuat musik...` → `Matikan Musik` (aktif, merah). Klik pertama membuat player dengan `autoplay=1`, volume 35%, `loop=1&playlist=VIDEO_ID`; klik berikutnya menjeda/melanjutkan. Status disinkronkan dari `onStateChange` (playing/paused/ended); `onError` → label "Musik tidak tersedia" (klik ulang mencoba lagi).
+  - Aksesibilitas: `aria-pressed`, `aria-label` dinamis, `focus-visible` ring; wadah iframe disembunyikan (`aria-hidden`, `pointer-events-none`, opacity 0) agar tidak mengganggu layout.
+  - Audio tidak autoplay saat halaman dimuat (kebijakan autoplay browser) — baru berbunyi setelah pengguna menekan tombol.
+- `src/app/layout.tsx`: `<BackgroundMusic />` dipasang di root layout sehingga tombol tersedia di `/login` dan seluruh halaman role, dan musik tetap berlanjut saat navigasi antar halaman (root layout persisten).
+
+### Verifikasi
+- `npx tsc --noEmit`, `eslint`, `npm run build` lulus.
+- Playwright (Edge headless, localhost:3000) — **12/12 lulus**: tombol tampil di `/login` dengan label awal `Musik Latar`; klik → state `on` (player YouTube benar-benar `PLAYING`), label `Matikan Musik`, `aria-pressed=true`; iframe `youtube.com/embed/e9FyikwA8LY?...enablejsapi=1` dibuat; wadah tersembunyi; klik lagi → `off`; setelah login ke `/retailer` tombol & iframe tetap ada dan musik tetap aktif; tanpa error console.
+- Diverifikasi ulang di Vercel setelah deploy (lihat ringkasan jawaban).
+
+### Catatan
+- Konten video adalah unggahan pihak ketiga di YouTube; aplikasi hanya menyematkan (embed) sesuai ketentuan YouTube dan tetap mencantumkan disclaimer proyek akademik/bukan platform resmi Coca-Cola.
+- Fitur membutuhkan koneksi internet dari browser pengguna; bila YouTube diblokir, tombol menampilkan "Musik tidak tersedia" tanpa memengaruhi fungsi lain.
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
