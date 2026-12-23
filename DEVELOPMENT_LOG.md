@@ -712,6 +712,24 @@ Menambahkan musik latar dari video YouTube `https://youtu.be/e9FyikwA8LY` ke apl
 
 ---
 
+## Tahap 18 — Halaman Login: Panel Kanan Menjadi Pop-up Ringkas
+
+### Permintaan Pengguna
+"Ubah yang sebelah kanan ini menjadi lebih kecil dan membentuk pop up" (panel formulir login di sisi kanan halaman `/login`).
+
+### Perubahan (`src/app/login/login-view.tsx`)
+- **Desktop (lg+):** hero merah Coca-Cola kini memenuhi seluruh layar; formulir login tidak lagi menjadi kolom putih setinggi layar, melainkan **kartu pop-up mengambang** di kanan-tengah (`w 430–450px`, `rounded-[26px]`, `shadow`, `ring`, `backdrop-blur`, `max-height calc(100vh-3rem)` dengan scroll internal bila layar pendek). Konten hero diberi ruang kanan (`lg:pr-[460px] xl:pr-[510px]`) agar tidak tertutup pop-up.
+- **Mobile/tablet:** header merah ringkas di atas + kartu login pop-up yang sedikit menimpa header (`-mt-10/-mt-12`), lebar maksimal 430px, tanpa overflow horizontal.
+- **Konten dipadatkan:** judul 24–26px, input & tombol `h-11`, jarak form lebih rapat; panel **AKUN DEMO** dipadatkan (setiap akun: badge role + tombol "Isi otomatis" dalam satu baris, chip email/password di bawahnya, hint & catatan lebih singkat). Label aksesibilitas (`Isi otomatis akun <role>`, `Hidupkan/Matikan musik latar`) dan alur tetap sama.
+- Tombol musik latar tetap tampil di kanan bawah (z-50) dan tidak menutupi tombol "Keluar" di sidebar.
+
+### Verifikasi
+- `tsc --noEmit`, `eslint`, `npm run build` lulus.
+- Playwright lokal (Edge headless) — **18/18 lulus**: desktop 1440×960 kartu 450×800 di kanan (x>850), hero penuh, tanpa scroll halaman; 1366×768 kartu 720px utuh dalam viewport; 3 akun "Isi otomatis" mengisi email/password; login Admin → `/admin`; panel AKUN DEMO/DATA DUMMY & tombol musik tetap ada; mobile 390×844 tanpa overflow horizontal, kartu 366px, autofill berfungsi; tanpa error console.
+- Diverifikasi ulang di Vercel setelah deploy (`login-live-check.py` 7/7).
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
