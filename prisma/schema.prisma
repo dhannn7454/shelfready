@@ -1,13 +1,19 @@
-// Prisma schema — ShelfReady (SQLite untuk pengembangan lokal)
-// Untuk deployment PostgreSQL gunakan prisma/schema.postgresql.prisma.
+// Prisma schema - ShelfReady (PostgreSQL: Supabase / Neon / Railway) - DEFAULT
+//
+// DATABASE_URL : koneksi aplikasi (boleh PgBouncer/transaction pooler Supabase port 6543).
+// DIRECT_URL   : koneksi langsung/session untuk migrasi & seed (Supabase port 5432 / Neon direct).
+//                Nilainya boleh sama dengan DATABASE_URL bila koneksi tersebut sudah langsung.
+// Fallback SQLite lokal : prisma/schema.sqlite.prisma (dipilih otomatis oleh scripts/prisma-generate.mjs
+//                bila DATABASE_URL berawalan "file:").
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -199,3 +205,4 @@ model ModelMetric {
 
   @@map("model_metrics")
 }
+

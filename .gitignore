@@ -67,3 +67,6 @@ yarn-error.log*
 
 # hasil ekspor SQL batch untuk Supabase/PostgreSQL (dibuat oleh scripts/export-supabase-sales.py)
 /supabase/generated/
+
+# salinan runtime skema Prisma yang dipilih otomatis oleh scripts/prisma-generate.mjs
+/prisma/.runtime/

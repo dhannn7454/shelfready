@@ -12,6 +12,8 @@
 
 import { PrismaClient, type Product, type Retailer } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import fs from "node:fs";
+import path from "node:path";
 import { PRODUCTS, RETAILERS } from "./seed-config";
 import {
   buildDates,
@@ -23,7 +25,10 @@ import {
 } from "./generator";
 import { addDays, todayWIB } from "../src/lib/date";
 
-const prisma = new PrismaClient();
+// Untuk PostgreSQL (Supabase/Neon), seed memakai koneksi langsung/session (DIRECT_URL) agar
+// tidak terkena batas PgBouncer saat delete + createMany 175.200 baris. Di SQLite, DIRECT_URL
+// tidak diset sehingga Prisma memakai DATABASE_URL seperti biasa.
+const prisma = new PrismaClient(process.env.DIRECT_URL ? { datasourceUrl: process.env.DIRECT_URL } : undefined);
 
 const ADMIN_EMAIL = "admin@demo.shelfready.id";
 const MANAGER_EMAIL = "manager@demo.shelfready.id";
@@ -362,6 +367,52 @@ async function main() {
     await prisma.notification.createMany({ data: notifications });
   }
 
+  // 6b. Metrik model AI dari artefak terlatih (ai-service/artifacts/metrics.json, ikut di-commit).
+  //     Tanpa ini halaman "Evaluasi Model" menampilkan "Model AI belum dilatih" setelah seed
+  //     di database baru (PostgreSQL/Supabase). Prediksi backtest (predictions.json, tidak
+  //     di-commit) disinkronkan terpisah oleh scripts/sync-ai-artifacts.ts.
+  let seededMetric = false;
+  const metricsPath = path.resolve(process.cwd(), "ai-service", "artifacts", "metrics.json");
+  if (fs.existsSync(metricsPath)) {
+    const metrics = JSON.parse(fs.readFileSync(metricsPath, "utf8")) as {
+      model_version: string;
+      model_type: string;
+      trained_at: string;
+      metrics: {
+        mae: number;
+        mape: number;
+        wape: number;
+        baseline_mae: number;
+        baseline_mape: number;
+        baseline_wape: number;
+        improvement_pct: number;
+        target_achieved: boolean;
+      };
+      dataset: { training_rows: number; testing_rows: number };
+    };
+    const metricData = {
+      modelType: metrics.model_type,
+      mae: metrics.metrics.mae,
+      mape: metrics.metrics.mape,
+      wape: metrics.metrics.wape,
+      baselineMae: metrics.metrics.baseline_mae,
+      baselineMape: metrics.metrics.baseline_mape,
+      baselineWape: metrics.metrics.baseline_wape,
+      improvementPct: metrics.metrics.improvement_pct,
+      trainingRows: metrics.dataset.training_rows,
+      testingRows: metrics.dataset.testing_rows,
+      targetAchieved: metrics.metrics.target_achieved,
+      trainedAt: new Date(metrics.trained_at),
+      detailsJson: JSON.stringify(metrics),
+    };
+    await prisma.modelMetric.upsert({
+      where: { modelVersion: metrics.model_version },
+      create: { modelVersion: metrics.model_version, ...metricData },
+      update: metricData,
+    });
+    seededMetric = true;
+  }
+
   // 7. Ringkasan
   const [salesCount, orderTotal, pendingCount, stockoutAgg] = await Promise.all([
     prisma.salesLog.count(),
@@ -386,6 +437,7 @@ async function main() {
   console.log(`  Order         : ${orderTotal} (${pendingCount} menunggu persetujuan)`);
   console.log(`  Status order  : ${statusSummary}`);
   console.log(`  Notifikasi    : ${notifications.length}`);
+  console.log(`  Metrik model  : ${seededMetric ? "1 (dari ai-service/artifacts/metrics.json)" : "tidak ada (artefak tidak ditemukan)"}`);
   console.log(`  Durasi        : ${((Date.now() - startedAt) / 1000).toFixed(1)} detik`);
   console.log("──────────────────────────────────────────────────────────────");
   console.log("  Akun demo (lokal):");

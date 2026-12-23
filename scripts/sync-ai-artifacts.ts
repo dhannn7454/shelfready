@@ -9,7 +9,8 @@ import { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
 import path from "node:path";
 
-const prisma = new PrismaClient();
+// PostgreSQL/Supabase: pakai koneksi langsung (DIRECT_URL) bila tersedia; SQLite: DATABASE_URL.
+const prisma = new PrismaClient(process.env.DIRECT_URL ? { datasourceUrl: process.env.DIRECT_URL } : undefined);
 const ROOT = path.resolve(__dirname, "..");
 const ARTIFACT_DIR = path.join(ROOT, "ai-service", "artifacts");
 

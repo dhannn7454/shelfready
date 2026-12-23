@@ -12,7 +12,7 @@ Semua data adalah **simulasi akademik** — bukan data resmi The Coca-Cola Compa
 | `rls.sql` | Hardening **khusus Supabase**: aktifkan RLS, cabut akses `anon`, batasi kolom `users`, policy per role. | Wajib di Supabase, tidak untuk Neon |
 | `generated/` | File SQL batch hasil `scripts/export-supabase-sales.py` (di-.gitignore, tidak di-commit). | Opsional |
 
-> **Pilih satu jalur provisioning per database:** file SQL di folder ini **ATAU** `prisma migrate`. Jangan mencampur keduanya di database yang sama (keduanya membuat tabel yang sama).
+> **Jalur provisioning tidak saling merusak:** file SQL di folder ini **atau** `prisma migrate deploy`. Migrasi Prisma (`prisma/migrations/20261223000000_init_postgres`, idempotent) aman dijalankan juga di database yang sudah dibuat `schema.sql`/`setup-supabase.sql`; kolomnya identik (100 kolom). Namun untuk Supabase tetap **wajib** menjalankan `rls.sql` (atau memakai `setup-supabase.sql` yang sudah memuatnya).
 
 ---
 
@@ -50,6 +50,15 @@ Aplikasi **tidak** memakai Supabase JS client, Supabase Auth, atau Supabase Stor
 - **Aturan akses per role** ditegakkan backend (sudah lulus 191 cek E2E): `retailer` hanya `retailerId` miliknya (dari sesi, bukan parameter request), `admin` tidak boleh aksi `receive` ("Konfirmasi Diterima") → 409, `manager` hanya GET. Di database, aturan yang sama dilapisi lewat `rls.sql` untuk akses PostgREST/anon key.
 
 ---
+
+## 2b. Prisma: skema default PostgreSQL, migrasi & pemilihan provider
+
+- `prisma/schema.prisma` (default, di-commit) = **PostgreSQL**: `provider = "postgresql"`, `url = env("DATABASE_URL")`, `directUrl = env("DIRECT_URL")`. Nama tabel/kolom/constraint sama dengan `supabase/schema.sql`.
+- `prisma/schema.sqlite.prisma` = fallback SQLite (lokal/offline & snapshot demo Vercel). Migrasi SQLite lama diarsipkan di `prisma/migrations-sqlite/` (tidak dipakai Prisma CLI saat skema default PostgreSQL).
+- `scripts/prisma-generate.mjs` memilih skema sesuai `DATABASE_URL` (process env > `.env.local` > `.env`): `postgresql://` / `postgres://` -> PostgreSQL; `file:` atau kosong -> SQLite. Skrip menyalin skema terpilih ke `prisma/.runtime/schema.prisma` (gitignored) lalu menjalankan `prisma generate`, sehingga `prisma/schema.prisma` tidak pernah ditimpa. Dipakai otomatis oleh `npm run dev`, `npm run build`, `npm run db:generate`, `npm run db:seed`, dan `buildCommand` Vercel.
+- Migrasi PostgreSQL: `prisma/migrations/20261223000000_init_postgres/migration.sql` - dibuat dari `prisma migrate diff`, lalu dibuat idempotent (`CREATE TABLE/INDEX IF NOT EXISTS`, FK dicek via `pg_constraint`) agar tidak bentrok dengan `supabase/schema.sql`. `npm run db:deploy` menjalankannya dan mencatatnya di `_prisma_migrations`.
+- `npm run db:seed` memakai `DIRECT_URL` (bila ada) untuk koneksi Prisma, lalu membuat ulang seluruh data simulasi + metrik model dari `ai-service/artifacts/metrics.json`.
+- `npm run ai:sync` menyinkronkan metrik & prediksi backtest dari artefak AI (`predictions.json` tidak di-commit; hanya ada bila Anda pernah menjalankan pelatihan di mesin tersebut).
 
 ## 3. Seed idempotent (`seed.sql`, `seed-sales.sql`, export batch)
 
@@ -153,46 +162,48 @@ ShelfReady **tidak memiliki fitur upload bukti/lampiran** (diperiksa: tidak ada 
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Opsional | — | Hanya bila memakai fitur Supabase (Auth/Storage/JS). Service role = rahasia server, jangan ber-prefix `NEXT_PUBLIC_`. |
 
 ### Kompatibilitas login `/login` & HTTP 500
-- Login = `POST /api/auth/login` → verifikasi bcrypt → JWT cookie `httpOnly`. Tidak ada redirect/callback eksternal.
-- Sumber HTTP 500 paling umum di produksi hanyalah **database salah konfigurasi**. Matriks perilaku:
+- Login = `POST /api/auth/login` -> verifikasi bcrypt -> JWT cookie `httpOnly`. Tidak ada redirect/callback eksternal.
+- Sumber HTTP 500 paling umum di produksi hanyalah **database salah konfigurasi**. Matriks perilaku (build memilih provider otomatis dari `DATABASE_URL`):
 
   | Kondisi Vercel | Perilaku |
   | --- | --- |
-  | `DATABASE_URL` kosong / `file:` dan `schema.prisma` = SQLite (default repo) | Mode demo snapshot `prisma/demo.db.gz` aktif — login 3 akun demo berhasil |
-  | `DATABASE_URL=postgresql://…` dan `schema.prisma` sudah diganti ke PostgreSQL (`npm run db:generate` ikut di build `prisma generate && next build`) | Prisma memakai PostgreSQL; mode snapshot nonaktif otomatis (lihat `src/lib/prisma.ts`) |
-  | `DATABASE_URL=postgresql://…` tapi `schema.prisma` masih SQLite | ❌ Prisma Client error saat query → login 500. **Wajib** salin `prisma/schema.postgresql.prisma` → `prisma/schema.prisma` sebelum deploy |
-  | Schema `schema.prisma` sudah PostgreSQL tapi `DATABASE_URL` kosong di Vercel | ❌ Mode snapshot SQLite tidak bisa dipakai Prisma PostgreSQL. Set `DATABASE_URL` + `DIRECT_URL` |
-  | DB PostgreSQL belum di-seed / kredensial salah | Login gagal (401 untuk akun tidak ada; 500 bila koneksi DB gagal) → jalankan `schema.sql` + `seed.sql` |
+  | `DATABASE_URL` kosong / `file:` | Build memilih skema SQLite; mode demo snapshot `prisma/demo.db.gz` aktif - login 3 akun demo berhasil |
+  | `DATABASE_URL=postgresql://...` + `DIRECT_URL` + `AUTH_SECRET` terisi | Build memilih skema PostgreSQL; Prisma memakai Supabase/Neon; mode snapshot nonaktif |
+  | `DATABASE_URL=postgresql://...` tetapi DB belum di-migrate/seed | Koneksi ok tapi tabel tidak ada -> login 500. Jalankan `npm run db:deploy` lalu `npm run db:seed` (atau `supabase/setup-supabase.sql`) |
+  | `DATABASE_URL` pooler 6543 tanpa `?pgbouncer=true&connection_limit=1` | Berisiko `prepared statement already exists` / koneksi habis -> login 500. Lengkapi parameter URL |
+  | `DIRECT_URL` kosong saat menjalankan `npm run db:deploy` / `db:seed` | Prisma CLI berhenti dengan pesan `Environment variable not found: DIRECT_URL`. Isi `DIRECT_URL` di `.env` |
+  | Kredensial DB salah / project di-pause | Login gagal (500 saat query; 401 untuk akun tidak ada) |
 
-- **Penting untuk repo ini:** jangan push perubahan `prisma/schema.prisma` menjadi PostgreSQL ke `main` tanpa sekaligus mengisi env database di Vercel — jika tidak, deployment demo tanpa env akan rusak. Untuk mencoba Supabase, gunakan branch terpisah atau pastikan env Vercel sudah diset sebelum push.
 - `AUTH_SECRET` yang dipakai berganti-ganti antar-deploy akan membatalkan sesi lama (pengguna cukup login ulang), bukan HTTP 500.
+- `prisma/schema.prisma` di repo **sudah PostgreSQL**; tidak perlu menyalin ulang manual. Untuk kembali ke SQLite lokal, cukup ubah `DATABASE_URL="file:./dev.db"` (skrip generate otomatis memilih `schema.sqlite.prisma`).
 
 ### Langkah Vercel (production nyata)
-1. Provision database (lihat bagian 7), jalankan `schema.sql`, `seed.sql`, `seed-sales.sql` (atau export batch), `rls.sql` (Supabase).
-2. Salin `prisma/schema.postgresql.prisma` → `prisma/schema.prisma`, jalankan `npx prisma generate`, commit + push (branch non-demo).
-3. Vercel → Project → Settings → Environment Variables (Production & Preview): `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, opsional `AI_SERVICE_URL`, `NEXT_PUBLIC_APP_URL=https://shelfready-delta.vercel.app`, `SHOW_DEMO_ACCOUNTS=false`.
-4. Redeploy. Build command tetap `prisma generate && next build` (`vercel.json`).
-5. Uji `https://shelfready-delta.vercel.app/login` dengan akun dari database tersebut.
+1. Provision database (bagian 7): Supabase -> tempel `supabase/setup-supabase.sql`; Neon/PostgreSQL -> `npm run db:deploy` + `npm run db:seed` (dari mesin yang `.env`-nya berisi URL database).
+2. Vercel -> Project -> Settings -> Environment Variables (Production & Preview): `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, opsional `AI_SERVICE_URL`, `NEXT_PUBLIC_APP_URL=https://shelfready-delta.vercel.app`, `SHOW_DEMO_ACCOUNTS=false`.
+3. Redeploy. Build command `node scripts/prisma-generate.mjs && next build` (`vercel.json`) otomatis memilih Prisma PostgreSQL karena `DATABASE_URL` terisi; tanpa env database, build tetap memilih SQLite + snapshot demo.
+4. Uji `https://shelfready-delta.vercel.app/login` dengan akun dari database tersebut.
 
 ---
 
 ## 7. Langkah provisioning
 
-### Opsi A — Supabase
-1. https://supabase.com → **New Project** → tunggu provisioning.
-2. **SQL Editor** → New query → tempel isi `supabase/schema.sql` → Run. Ulangi untuk `seed.sql`, `seed-sales.sql` (atau export batch), lalu **wajib** `rls.sql`.
-   - Alternatif CLI: `psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql` (lalu file lain).
-3. Project Settings → Database → **Connection string**:
-   - Transaction pooler (port 6543) → `DATABASE_URL` (+ `?pgbouncer=true&connection_limit=1`).
-   - Session pooler / Direct (port 5432) → `DIRECT_URL`.
-4. Isi `.env` (Prisma) dan `.env.local` (Next), salin schema Prisma, `npm run db:generate`.
-5. `npx prisma migrate deploy` **tidak perlu** bila memakai `schema.sql` (pilih salah satu jalur).
+### Opsi A - Supabase
+1. https://supabase.com -> **New Project** -> tunggu provisioning.
+2. **SQL Editor** -> New query -> tempel seluruh isi `supabase/setup-supabase.sql` -> Run (satu kali; membuat schema + seed + 175.200 penjualan + RLS). Alternatif terpisah: `schema.sql` -> `seed.sql` -> `seed-sales.sql` -> `rls.sql`.
+   - Alternatif CLI: `psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql` (lalu file lain), atau `npm run db:deploy` (idempotent) bila database dibuat kosong.
+3. Project Settings -> Database -> **Connection string**:
+   - Transaction pooler (port 6543) -> `DATABASE_URL` (+ `?pgbouncer=true&connection_limit=1&sslmode=require`).
+   - Session pooler / Direct (port 5432) -> `DIRECT_URL` (+ `&sslmode=require`).
+4. Isi `.env`: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`.`npm run db:generate` (opsional; build/dev menjalankannya otomatis).
+5. (Opsional) ingin data identik simulator penuh + metrik? Setelah `.env` benar: `npm run db:deploy` (aman/idempotent, mencatat migrasi) lalu `npm run db:seed` (memakai `DIRECT_URL`). Jangan lupa `rls.sql` sudah tercakup di `setup-supabase.sql`; `npm run db:seed` tidak menghapus policy RLS.
+6. Jalankan lokal: `npm run dev` (web) + `npm run ai:dev` (AI), lalu uji `/login`.
 
-### Opsi B — Neon
-1. https://neon.tech → **New Project** (region terdekat, mis. Singapore/Sydney) → salin connection string.
-2. `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql` lalu `seed.sql`, `seed-sales.sql`. (`rls.sql` tidak dijalankan — memakai `auth.jwt()` khusus Supabase.)
-3. `DATABASE_URL` dan `DIRECT_URL` boleh memakai connection string yang sama.
-4. Untuk data identik laporan: setelah menyalin schema Prisma, jalankan `npm run db:seed` (simulator penuh) alih-alih `seed-sales.sql`.
+### Opsi B - Neon
+1. https://neon.tech -> **New Project** (region terdekat, mis. Singapore/Sydney) -> salin connection string.
+2. Isi `.env`: `DATABASE_URL` = `DIRECT_URL` = connection string Neon + `AUTH_SECRET`.
+3. `npm run db:deploy` (migrasi Prisma idempotent) lalu `npm run db:seed`. (`rls.sql` tidak dijalankan - memakai `auth.jwt()` khusus Supabase.)
+4. Alternatif tanpa Prisma CLI: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql` lalu `seed.sql`, `seed-sales.sql`.
+5. Jalankan `npm run dev` + `npm run ai:dev`, uji `/login`.
 
 ### Opsi C — MongoDB/MySQL?
 Tidak didukung. Skema memakai fitur PostgreSQL (`DO`, trigger `plpgsql`, `generate_series`, `ON CONFLICT`).
@@ -261,6 +272,12 @@ SQL di folder ini diuji pada **PGlite (PostgreSQL 16 WASM)** dua putaran berturu
 - Trigger `updated_at` berubah; transisi legal `Disetujui → Dikirim` diterima; ilegal `Diajukan → Diterima` dan `Diterima → Dibatalkan` ditolak; CHECK role/qty/status tidak valid ditolak.
 - `rls.sql` (dengan stub `auth.jwt()`): retailer1 melihat 8 order & hanya `RTL-001`; retailer2 melihat 3 order & hanya `RTL-002`; admin melihat 14 order & 7 user; `password_hash` tidak dapat dibaca `authenticated`; retailer1 tidak bisa mengubah order retailer2 (0 baris) dan tidak bisa menyetujui ordernya sendiri; retailer1 bisa konfirmasi `Diterima` atas order `Dikirim` miliknya; admin tidak bisa mengubah status menjadi `Diterima`; `anon` tidak melihat apa pun.
 - `scripts/export-supabase-sales.py`: 175.200 baris → 117 file batch @1.500 baris; satu batch diterapkan ulang di PGlite tetap 1.500 baris (valid, idempotent).
+- **Prisma + PostgreSQL (diuji pada PGlite 16 via soket TCP, 23 Des 2026):**
+  - `prisma migrate deploy` -> `Applying migration 20261223000000_init_postgres` sukses; dijalankan ulang tetap sukses; pada DB yang sudah berisi `setup-supabase.sql` juga sukses tanpa error (idempotent, data tetap 14 order). Kolom hasil migrasi Prisma vs `supabase/schema.sql`: **identik 100 kolom**, 10 FK.
+  - `npm run db:seed` -> selesai ?17-22 detik: 40 retailer, 12 produk, 7 user, 175.200 sales_logs, 420 order, 791 notifikasi, 1 metrik model (dari `metrics.json`). Diverifikasi dua kali pada server berbeda.
+  - Aplikasi (`next build` + `next start`) diarahkan ke PostgreSQL via `DATABASE_URL=...?pgbouncer=true&connection_limit=1` + `DIRECT_URL`: login 3 role sukses (redirect `/retailer`, `/admin`, `/manager`), dashboard retailer/admin & KPI manajer 200.
+  - **Suite E2E `npm run test:e2e` terhadap aplikasi ber-PostgreSQL: 191 lulus, 0 gagal** (auth, RBAC, order, transisi status, KPI, query analitik `$queryRaw`, ekspor CSV).
+  - Catatan: prediksi backtest (`predictions`) pada database baru diisi lewat `npm run ai:sync` (butuh `predictions.json` yang memuat id retailer/produk dari database asal); metrik model sudah terisi dari seed.
 - **Belum diuji end-to-end terhadap project Supabase/Neon sungguhan** karena tidak ada kredensial — jalankan bagian 8.1–8.3 setelah Anda membuat project.
 
 ---
@@ -269,9 +286,9 @@ SQL di folder ini diuji pada **PGlite (PostgreSQL 16 WASM)** dua putaran berturu
 
 | Gejala | Penyebab & solusi |
 | --- | --- |
-| `Environment variable not found: DIRECT_URL` | Prisma PostgreSQL membaca `DIRECT_URL`. Set di `.env` (bukan hanya `.env.local`) atau samakan dengan `DATABASE_URL`. |
+| `Environment variable not found: DIRECT_URL` | Prisma PostgreSQL membaca `DIRECT_URL` (`.env`, bukan hanya `.env.local`). Samakan dengan `DATABASE_URL` (Neon) atau pakai session/direct port 5432 (Supabase). |
 | `prepared statement "s0" already exists` / koneksi habis di Supabase | Pakai transaction pooler port 6543 dengan `?pgbouncer=true&connection_limit=1`. |
-| Login 500 setelah pindah ke Supabase | `schema.prisma` masih SQLite, atau `schema.sql`/`seed.sql` belum dijalankan, atau `DATABASE_URL` salah. |
+| Login 500 setelah pindah ke Supabase | Database belum di-migrate/seed (jalankan `npm run db:deploy` / `setup-supabase.sql`), `DATABASE_URL` tanpa `?pgbouncer=true&connection_limit=1`, atau kredensial salah. |
 | `relation "orders" does not exist` | Jalankan `supabase/schema.sql` di database yang benar (perhatikan `search_path`/schema `public`). |
 | `new row violates row-level security policy` saat memakai anon key | Normal: tulis lewat backend Prisma (owner), atau pastikan email Supabase Auth = `users.email`. |
 | `duplicate key value violates unique constraint` saat `prisma migrate deploy` | Anda menjalankan migrasi Prisma di database yang sudah dibuat oleh `schema.sql`. Pilih salah satu jalur. |

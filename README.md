@@ -164,12 +164,28 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 ### 3. Siapkan database & seed data dummy
 
+**Default proyek: PostgreSQL (Supabase / Neon).** Isi `DATABASE_URL` (pooler/aplikasi) dan `DIRECT_URL` (direct/session) di `.env`, lalu pilih salah satu jalur provisioning:
+
 ```bash
-npm run db:migrate -- --name init
+# Jalur A - migrasi Prisma (idempotent; aman juga di DB yang sudah dibuat supabase/schema.sql)
+npm run db:deploy
+npm run db:seed
+
+# Jalur B - Supabase SQL Editor: tempel supabase/setup-supabase.sql (schema + seed + sales + RLS)
+#           lalu (opsional) seed ulang lewat Prisma:
 npm run db:seed
 ```
 
-Seed membuat: 40 retailer fiktif, 12 SKU, 7 akun (1 admin, 1 manajer, 5 retailer), ±175.000 baris penjualan harian (12 bulan × 40 retailer × 12 produk), ±420 order historis dengan berbagai status, dan notifikasi.
+`npm run db:seed` memakai `DIRECT_URL` untuk PostgreSQL, membuat ulang: 40 retailer fiktif, 12 SKU, 7 akun (1 admin, 1 manajer, 5 retailer), ~175.000 baris penjualan harian (12 bulan), ~420 order historis dengan berbagai status, notifikasi, dan metrik model dari `ai-service/artifacts/metrics.json`. Prediksi backtest (`npm run ai:sync`) membutuhkan `ai-service/artifacts/predictions.json` lokal.
+
+**Fallback lokal SQLite (opsional, tanpa database eksternal):** ubah `.env` menjadi `DATABASE_URL="file:./dev.db"` (komentari `DIRECT_URL`), lalu:
+
+```bash
+npm run db:sqlite:push   # buat skema SQLite dari prisma/schema.sqlite.prisma
+npm run db:seed
+```
+
+Skema Prisma dipilih otomatis oleh `scripts/prisma-generate.mjs` berdasarkan awalan `DATABASE_URL` (`postgresql://` ? PostgreSQL, `file:`/kosong ? SQLite). Detail Supabase/Neon: [`supabase/README.md`](./supabase/README.md).
 
 ### 4. Latih model AI
 
@@ -241,10 +257,13 @@ Lihat `.env.example` untuk daftar lengkap.
 | `npm run build` / `npm start` | Build & menjalankan production |
 | `npm run typecheck` | Pemeriksaan TypeScript |
 | `npm run lint` | ESLint |
-| `npm run db:generate` | Generate Prisma Client |
-| `npm run db:migrate` | Membuat/menerapkan migrasi (dev) |
-| `npm run db:seed` | Mengisi data dummy |
-| `npm run db:reset` | Reset database + seed ulang |
+| `npm run db:generate` | Generate Prisma Client sesuai provider `DATABASE_URL` (PostgreSQL/SQLite dipilih otomatis) |
+| `npm run db:deploy` | Menerapkan migrasi PostgreSQL (`prisma/migrations`, idempotent) |
+| `npm run db:migrate` | Membuat/menerapkan migrasi PostgreSQL saat pengembangan |
+| `npm run db:seed` | Mengisi data dummy + metrik model (PostgreSQL memakai `DIRECT_URL`) |
+| `npm run db:sqlite:push` | (Fallback) membuat skema SQLite lokal dari `prisma/schema.sqlite.prisma` |
+| `npm run db:reset` | Reset database PostgreSQL + seed ulang |
+| `npm run ai:sync` | Sinkronisasi metrik & prediksi dari `ai-service/artifacts` ke database |
 | `npm run ai:dev` | Menjalankan layanan FastAPI (port 8000) |
 | `npm run ai:train` | Melatih model AI & menyimpan metrik |
 | `npm run test` | Unit test (Vitest) |
@@ -395,19 +414,18 @@ Cara kerja:
 - Tidak cocok untuk data nyata atau multi-pengguna produksi.
 - Jika ingin AI model penuh di Vercel, deploy layanan FastAPI (Opsi C) lalu set `AI_SERVICE_URL` di Vercel.
 
-Langkah deploy: import `https://github.com/dhannn7454/shelfready` di Vercel → framework terdeteksi Next.js, build command dari `vercel.json` (`prisma generate && next build`) → Deploy. Selesai.
+Langkah deploy: import `https://github.com/dhannn7454/shelfready` di Vercel -> framework terdeteksi Next.js, build command dari `vercel.json` (`node scripts/prisma-generate.mjs && next build`) -> Deploy. Selesai. Saat `DATABASE_URL` kosong/`file:`, build otomatis memilih skema SQLite (`prisma/schema.sqlite.prisma`) sehingga mode demo tetap jalan; saat `DATABASE_URL` berisi PostgreSQL, build memilih skema PostgreSQL.
 
-### Opsi B (Produksi nyata) ? PostgreSQL / Supabase / Neon + environment variables
-Panduan lengkap ada di [`supabase/README.md`](./supabase/README.md). Ringkasnya:
-1. Siapkan project **Supabase** atau **Neon** dan salin connection string (Supabase: pooler port 6543 untuk `DATABASE_URL`, session/direct port 5432 untuk `DIRECT_URL`).
-2. Jalankan skema & seed idempotent dari folder `supabase/` (SQL Editor Supabase atau `psql`):
-   `schema.sql` ? `seed.sql` ? `seed-sales.sql` (atau `python scripts/export-supabase-sales.py` untuk batch 1.500 baris dari SQLite) ? **khusus Supabase** `rls.sql`.
-   Alternatif: `prisma migrate deploy` + `npm run db:seed` (pilih salah satu jalur, jangan dicampur).
-3. Salin `prisma/schema.postgresql.prisma` ? `prisma/schema.prisma` (provider PostgreSQL + `directUrl`), lalu `npx prisma generate`.
-4. Set di `.env` (Prisma CLI) dan `.env.local` (Next.js): `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET` (acak ?32 karakter).
-5. Di Vercel set env: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, opsional `AI_SERVICE_URL`, `NEXT_PUBLIC_APP_URL=https://shelfready-delta.vercel.app`, dan `SHOW_DEMO_ACCOUNTS="false"` bila akun demo tidak ingin ditampilkan. Login `/login` memakai JWT cookie sendiri ? tidak perlu callback URL NextAuth/OAuth. Build command tetap `prisma generate && next build`.
-6. Bila `DATABASE_URL` berisi PostgreSQL (`postgresql://?`), mode snapshot demo otomatis nonaktif dan Prisma memakai database eksternal tersebut (lihat `src/lib/prisma.ts`).
-   > **Penting:** jangan ubah `prisma/schema.prisma` menjadi PostgreSQL di branch demo tanpa mengisi env database di Vercel ? mode snapshot SQLite (`prisma/demo.db.gz`) hanya bekerja dengan Prisma SQLite.
+### Opsi B (Produksi nyata) - PostgreSQL / Supabase / Neon (default proyek)
+`prisma/schema.prisma` sudah memakai PostgreSQL (`provider = "postgresql"`, `url = DATABASE_URL`, `directUrl = DIRECT_URL`). Panduan lengkap: [`supabase/README.md`](./supabase/README.md).
+1. Siapkan project **Supabase** atau **Neon**, salin connection string (Supabase: pooler port 6543 + `?pgbouncer=true&connection_limit=1` untuk `DATABASE_URL`; session/direct port 5432 untuk `DIRECT_URL`).
+2. Isi `.env` (Prisma CLI) / `.env.local` (Next.js): `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET` (acak >= 32 karakter).
+3. Siapkan database (pilih **salah satu**):
+   - `npm run db:deploy` - migrasi Prisma `prisma/migrations/20261223000000_init_postgres` (idempotent; aman juga bila tabel sudah dibuat `supabase/schema.sql`), atau
+   - tempel `supabase/setup-supabase.sql` di Supabase SQL Editor (schema + seed + 175.200 penjualan + RLS).
+4. Isi data: `npm run db:seed` (memakai `DIRECT_URL`; membuat 40 retailer, 12 SKU, 7 akun demo, 420 order, notifikasi, metrik model). Opsional: `npm run ai:sync` untuk metrik + prediksi dari artefak AI.
+5. Di Vercel set env (Production & Preview): `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, opsional `AI_SERVICE_URL`, `NEXT_PUBLIC_APP_URL=https://shelfready-delta.vercel.app`, `SHOW_DEMO_ACCOUNTS="false"`. Login `/login` memakai JWT cookie sendiri - tidak perlu callback URL NextAuth/OAuth. Build command: `node scripts/prisma-generate.mjs && next build`.
+6. Tanpa `DATABASE_URL` di Vercel, build otomatis memakai SQLite + snapshot demo (`prisma/demo.db.gz`); dengan `DATABASE_URL=postgresql://...`, aplikasi memakai PostgreSQL dan snapshot demo nonaktif. Jangan mengisi `DATABASE_URL` PostgreSQL tanpa `DIRECT_URL` saat menjalankan Prisma CLI (`migrate`/`seed`).
 
 ### Opsi C — Layanan AI → Railway / Render
 - **Railway:** buat service dari repo yang sama dengan *root directory* `ai-service`.

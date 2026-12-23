@@ -623,6 +623,42 @@ Menyiapkan fondasi database idempotent (Supabase/PostgreSQL) dan konfigurasi env
 
 ---
 
+## Tahap 15 — Migrasi Prisma ke PostgreSQL/Supabase (dengan fallback SQLite)
+
+### Permintaan Pengguna
+Menyambungkan ShelfReady dari SQLite lokal ke Supabase PostgreSQL tanpa merusak alur login & pesanan (Retailer, Admin, Manajer): ubah konfigurasi Prisma ke PostgreSQL + `directUrl`, perbarui referensi `DATABASE_URL` di `.env` tanpa hardcode kredensial, selaraskan skrip SQL Supabase dengan migrasi Prisma, pastikan `npm run db:seed` berjalan bersih di Supabase, cek kompatibilitas query/auth/route API, dan berikan ringkasan perintah manual.
+
+### Keputusan
+- **`prisma/schema.prisma` kini PostgreSQL** (`provider = "postgresql"`, `url = env("DATABASE_URL")`, `directUrl = env("DIRECT_URL")`); skema SQLite lama disimpan sebagai `prisma/schema.sqlite.prisma`.
+- **Provider dipilih otomatis saat generate/build** lewat `scripts/prisma-generate.mjs`: `DATABASE_URL` berawalan `postgres(ql)://` → skema PostgreSQL; `file:`/kosong → skema SQLite. Skrip menyalin skema terpilih ke `prisma/.runtime/schema.prisma` (gitignored) lalu `prisma generate --schema ...`, sehingga `prisma/schema.prisma` tidak ditimpa dan mode demo Vercel tanpa database tetap berfungsi.
+- **Migrasi PostgreSQL menggantikan migrasi SQLite di `prisma/migrations/`** (`20261223000000_init_postgres`, lock `postgresql`); migrasi SQLite lama dipindah ke `prisma/migrations-sqlite/`. Migrasi PostgreSQL dibuat **idempotent** (CREATE TABLE/INDEX IF NOT EXISTS, FK dicek via `pg_constraint`) sehingga `prisma migrate deploy` tidak bentrok dengan database yang sudah dibuat `supabase/schema.sql`/`setup-supabase.sql`.
+- **Seed**: `prisma/seed.ts` memakai `DIRECT_URL` bila tersedia (menghindari batas PgBouncer saat bulk seed) dan kini juga meng-upsert metrik model dari `ai-service/artifacts/metrics.json` agar halaman Evaluasi Model tidak kosong di database baru. `scripts/sync-ai-artifacts.ts` juga memakai `DIRECT_URL`.
+- **`.env`** diperbarui: `DATABASE_URL` & `DIRECT_URL` berisi placeholder PostgreSQL (kredensial asli diisi pengguna; tidak ada secret yang ditulis/di-commit). `.env.example` diurutkan ulang: PostgreSQL default, SQLite sebagai fallback terkomentar. `.env` sendiri tetap di-.gitignore.
+- Skrip `build`, `dev`, `db:generate`, `db:seed`, `vercel.json` buildCommand memakai `node scripts/prisma-generate.mjs`.
+
+### File Baru / Diubah
+- Baru: `prisma/schema.sqlite.prisma`, `prisma/migrations/20261223000000_init_postgres/migration.sql`, `prisma/migrations/migration_lock.toml` (postgresql), `prisma/migrations-sqlite/` (arsip), `scripts/prisma-generate.mjs`.
+- Diubah: `prisma/schema.prisma` & `prisma/schema.postgresql.prisma` (header + sinkron), `prisma/seed.ts` (DIRECT_URL + upsert metrik model), `scripts/sync-ai-artifacts.ts` (DIRECT_URL), `package.json` (`dev`, `build`, `db:generate`, `db:seed`, `db:sqlite:push`, `db:deploy` tetap, `ai:sync`), `vercel.json`, `.env.example`, `.env` (lokal, tidak di-commit), `.gitignore` (`/prisma/.runtime/`), `README.md`, `supabase/README.md`, `DEVELOPMENT_LOG.md`.
+
+### Kompatibilitas Kode Diperiksa
+- Query mentah `$queryRaw` di `src/lib/manager-analytics.ts` (window function, `substr`, `AVG`, `SUM`, `COUNT`) kompatibel PostgreSQL/SQLite; hasil `BigInt`/`Decimal` sudah dinormalisasi lewat `toNumber()` (Num = number | bigint | string).
+- Tidak ada `PRAGMA`, `sqlite_master`, atau DDL SQLite di kode aplikasi. Autentikasi (bcrypt + jose), RBAC, transisi status, dan route API tidak bergantung pada provider database.
+- `ai-service/train.py` tetap membaca SQLite lokal untuk pelatihan (tidak dijalankan saat runtime); model & `metrics.json` ikut di-commit.
+
+### Hasil Verifikasi (tanpa kredensial Supabase sungguhan; memakai PGlite 16 via soket TCP)
+- `prisma validate` untuk `schema.prisma` (PostgreSQL) → valid; `prisma migrate diff` menghasilkan 100 kolom; dibandingkan dengan `supabase/schema.sql`: **identik 100 kolom, 10 FK**.
+- `npx prisma migrate deploy` ke PostgreSQL: menerapkan `20261223000000_init_postgres`; dijalankan ulang tetap sukses; pada DB yang sudah di-setup `setup-supabase.sql` juga sukses tanpa menyentuh data.
+- `npm run db:seed` ke PostgreSQL: **selesai ±17-22 detik** — 40 retailer, 12 produk, 7 pengguna, 175.200 `sales_logs`, 420 order, 791 notifikasi, 1 metrik model (`shelfready-gbr-20261221`). Menjalankan seed dua kali tetap bersih (delete-recreate di dalam aplikasi).
+- Aplikasi dibangun (`npm run build`, Prisma Client provider PostgreSQL) lalu dijalankan dengan `DATABASE_URL=...?pgbouncer=true&connection_limit=1` + `DIRECT_URL` ke PostgreSQL: login 3 role sukses (`/retailer`, `/admin`, `/manager`), dashboard & KPI 200.
+- **`npm run test:e2e` terhadap aplikasi ber-PostgreSQL: 191 lulus, 0 gagal** (login, RBAC, order retailer→admin, transisi status, KPI + query analitik, evaluasi model, ekspor CSV).
+- Verifikasi ini memakai PGlite (PostgreSQL WASM) via `@electric-sql/pglite-socket` di folder sementara — bukan bagian dari dependensi proyek. **Belum diuji terhadap project Supabase/Neon sungguhan** karena kredensial belum diisi; perintah manual ada di README/`supabase/README.md`.
+
+### Catatan untuk Pengguna
+- Isi `DATABASE_URL` (Supabase pooler 6543 + `?pgbouncer=true&connection_limit=1&sslmode=require`) dan `DIRECT_URL` (session/direct 5432) di `.env`, lalu `npm run db:deploy` (atau tempel `supabase/setup-supabase.sql`), `npm run db:seed`, `npm run dev`.
+- Prediksi backtest (`predictions.json`) memuat id retailer/produk dari SQLite asal sehingga tidak otomatis cocok dengan id baru hasil seed PostgreSQL; metrik model tetap terisi dari seed.
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
