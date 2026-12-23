@@ -57,14 +57,17 @@ export async function GET(request: Request) {
     }
 
     const limit = query.limit ?? 150;
-    const [orders, total, statusGroups] = await Promise.all([
+    const [orders, total, allTotal, statusGroups] = await Promise.all([
       prisma.order.findMany({
         where,
         include: orderInclude,
         orderBy: { createdAt: "desc" },
         take: limit,
       }),
+      // total sesuai filter yang dikirim (mis. status tab aktif)
       prisma.order.count({ where }),
+      // total keseluruhan tanpa filter (dipakai badge tab "Semua")
+      prisma.order.count(),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
     ]);
 
@@ -74,6 +77,7 @@ export async function GET(request: Request) {
     return jsonOk({
       orders: orders.map((o) => toOrderDTO(o as OrderWithRelations)),
       total,
+      allTotal,
       counts,
       limit,
     });

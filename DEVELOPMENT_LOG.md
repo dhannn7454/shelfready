@@ -659,6 +659,35 @@ Menyambungkan ShelfReady dari SQLite lokal ke Supabase PostgreSQL tanpa merusak 
 
 ---
 
+## Tahap 16 — Perbaikan Daftar Pesanan Admin (Pesanan Retailer Selalu Muncul)
+
+### Permintaan Pengguna
+"Mengosongkan daftar pesanan di admin hingga 5 orderan, lalu memperbaiki masalah pesanan pemilik retail agar muncul di admin."
+
+### Temuan
+- Alur API retailer → admin sebenarnya sudah benar (order `Diajukan` muncul di `GET /api/admin/orders`), tetapi halaman `/admin/orders` hanya mengambil data sekali saat dibuka (`limit=500`) dan memfilter tab di sisi klien. Jika halaman admin sudah terbuka saat retailer mengajukan pesanan, pesanan tidak muncul sampai reload manual. Selain itu, saat jumlah pesanan melebihi batas `limit`, tab tertentu bisa menampilkan badge jumlah yang tidak cocok dengan baris yang tampil.
+- Database demo lokal (PostgreSQL uji) berisi 425+ order sehingga daftar admin penuh.
+
+### Perubahan
+- `src/app/api/admin/orders/route.ts`: respons menambah `allTotal` (jumlah seluruh order tanpa filter) di samping `total` (sesuai filter status) dan `counts`.
+- `src/app/admin/orders/admin-orders-client.tsx`:
+  - Tab aktif kini memfilter status **di server** (`?status=Diajukan,Dijadwal%20Ulang`, dst.), sehingga order lama/baru pada tab mana pun tetap muncul; badge "Semua" memakai `allTotal`.
+  - Auto-refresh: polling setiap 10 detik + refetch saat jendela fokus / tab kembali terlihat, sehingga pesanan baru dari retailer muncul di admin tanpa reload manual.
+- Data lokal (PostgreSQL uji PGlite di `127.0.0.1:5433`): 422 order dihapus; tersisa **5 order** contoh — `SR-2026-0422` (Diajukan, RTL-001), `SR-2026-0409` (Dijadwal Ulang, RTL-023), `SR-2026-0417` (Disetujui, RTL-001), `SR-2026-0408` (Dikirim, RTL-032), `SR-2026-0416` (Diterima, RTL-001). Item & notifikasi order yang dihapus ikut dibersihkan (tersisa 9 item, 16 notifikasi). `prisma/dev.db` (SQLite) tidak diubah.
+
+### Verifikasi (Playwright UI, dua browser context, terhadap localhost:3000)
+- Admin `/admin/orders`: tab Antrean menampilkan **2** order (`SR-2026-0422`, `SR-2026-0409`); tab Semua **5** order; tab Draft **0**.
+- Retailer (context terpisah) login & membuat pesanan `SR-2026-0423` (`Diajukan`).
+- Halaman admin yang tetap terbuka **menampilkan `SR-2026-0423` otomatis dalam ≤10–16 detik tanpa reload**; daftar Antrean bertambah menjadi 3; setelah reload tetap 3. **15/15 cek lulus**, tanpa error console.
+- Order uji `SR-2026-0423` dihapus lagi setelah verifikasi → daftar admin kembali **5 order** (`counts`: Diajukan 1, Dijadwal Ulang 1, Disetujui 1, Dikirim 1, Diterima 1).
+- `tsc --noEmit`, `eslint`, 36 unit test lulus; `npm run build` sukses.
+
+### Catatan
+- Pemangkasan hanya dilakukan pada database lokal yang sedang berjalan; `npm run db:seed` / `supabase/setup-supabase.sql` tetap membuat dataset lengkap (420 order / 14 order contoh) bila ingin reset.
+- Auto-refresh hanya memperbarui daftar saat halaman admin terbuka; tidak mengubah aturan bisnis (Draft tetap tidak tampil di tab Antrean, hanya di Draft/Semua).
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |

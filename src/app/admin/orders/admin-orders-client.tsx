@@ -44,7 +44,10 @@ import type { OrderDTO } from "@/types";
 
 interface AdminOrdersResponse {
   orders: OrderDTO[];
+  /** Jumlah pesanan sesuai filter yang dikirim ke API (tab aktif). */
   total: number;
+  /** Jumlah seluruh pesanan tanpa filter status (badge tab "Semua"). */
+  allTotal: number;
   counts: Record<string, number>;
   limit: number;
 }
@@ -94,8 +97,6 @@ export function AdminOrdersClient() {
   const today = todayWIB();
   const minReschedule = addDays(today, 1);
 
-  const { data, error, loading, refetch, setData } = useApi<AdminOrdersResponse>("/api/admin/orders?limit=500");
-
   const [tab, setTab] = useState<TabKey>(() => (TAB_KEYS.includes(tabParam as TabKey) ? (tabParam as TabKey) : "Antrean"));
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -105,6 +106,33 @@ export function AdminOrdersClient() {
   const [note, setNote] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [rescheduleDate, setRescheduleDate] = useState(addDays(today, 3));
+
+  // Filter status dilakukan di server sesuai tab aktif, sehingga pesanan lama/baru
+  // pada tab mana pun tetap muncul (tidak terpotong oleh batas limit tab lain).
+  const statusParam = useMemo(() => {
+    const statuses = tabStatuses(tab);
+    return statuses ? statuses.join(",") : "";
+  }, [tab]);
+  const ordersUrl = statusParam
+    ? `/api/admin/orders?limit=500&status=${encodeURIComponent(statusParam)}`
+    : "/api/admin/orders?limit=500";
+  const { data, error, loading, refetch, setData } = useApi<AdminOrdersResponse>(ordersUrl);
+
+  // Segarkan otomatis agar pesanan baru dari retailer langsung muncul di admin
+  // tanpa harus reload manual (polling tiap 10 dtk + saat jendela/tab kembali aktif).
+  useEffect(() => {
+    const refresh = () => {
+      void refetch();
+    };
+    const timer = window.setInterval(refresh, 10000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [refetch]);
 
   // Sinkronkan tab dengan parameter URL saat navigasi dari dashboard
   useEffect(() => {
@@ -123,7 +151,7 @@ export function AdminOrdersClient() {
   const counts = data?.counts ?? {};
   const tabs: Array<{ key: TabKey; label: string; count: number }> = TAB_KEYS.map((key) => {
     let count = 0;
-    if (key === "Semua") count = data?.total ?? 0;
+    if (key === "Semua") count = data?.allTotal ?? 0;
     else if (key === "Antrean") count = (counts["Diajukan"] ?? 0) + (counts["Dijadwal Ulang"] ?? 0);
     else count = counts[key] ?? 0;
     return { key, label: key === "Antrean" ? "Antrean Persetujuan" : key, count };
