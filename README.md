@@ -220,7 +220,9 @@ Lihat `.env.example` untuk daftar lengkap.
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
 | `DATABASE_URL` | `file:./dev.db` | URL SQLite lokal / PostgreSQL (opsional di Vercel — mode demo otomatis memakai snapshot `prisma/demo.db.gz`) |
-| `AUTH_SECRET` | - | Secret penandatangan JWT (wajib untuk produksi nyata; bila kosong di Vercel/demo memakai fallback demo) |
+| `AUTH_SECRET` | - | Secret penandatangan JWT (wajib untuk produksi nyata; bila kosong memakai `NEXTAUTH_SECRET` sebagai alias, lalu fallback demo di Vercel) |
+| `DIRECT_URL` | - | Koneksi langsung/session Prisma untuk migrasi PostgreSQL/Supabase (wajib saat memakai `prisma/schema.postgresql.prisma`) |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` | - | Opsional; hanya bila memakai fitur Supabase (Auth/Storage/JS). Aplikasi berjalan tanpa ketiganya |
 | `SESSION_TTL_HOURS` | `12` | Masa berlaku sesi |
 | `SHOW_DEMO_ACCOUNTS` | `true` (default) | Panel "AKUN DEMO" + tombol "Isi otomatis" tampil di `/login` secara default, termasuk di deployment demo Vercel. Isi `false` untuk menyembunyikannya pada deployment publik dengan data nyata |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` | Base URL layanan FastAPI |
@@ -395,13 +397,17 @@ Cara kerja:
 
 Langkah deploy: import `https://github.com/dhannn7454/shelfready` di Vercel → framework terdeteksi Next.js, build command dari `vercel.json` (`prisma generate && next build`) → Deploy. Selesai.
 
-### Opsi B (Produksi nyata) — PostgreSQL + environment variables
-1. Siapkan database PostgreSQL (Neon, Supabase, Railway, atau Render).
-2. Gunakan skema PostgreSQL: salin `prisma/schema.postgresql.prisma` → `prisma/schema.prisma` (identik kecuali `provider = "postgresql"`).
-3. Buat migrasi PostgreSQL (`npx prisma migrate dev --name init_postgres`) lalu `npx prisma migrate deploy` di lingkungan deploy.
-4. Jalankan seed: `npm run db:seed` (pastikan `DATABASE_URL` mengarah ke Postgres).
-5. Di Vercel, set env: `DATABASE_URL` (PostgreSQL), `AUTH_SECRET` (acak ≥32 karakter), `AI_SERVICE_URL`, `AI_SERVICE_TIMEOUT_MS`, dan `SHOW_DEMO_ACCOUNTS="false"` bila akun demo tidak ingin ditampilkan.
-6. Bila `DATABASE_URL` berisi PostgreSQL (`postgresql://…`), mode snapshot demo otomatis nonaktif dan Prisma memakai database eksternal tersebut (lihat `src/lib/prisma.ts`).
+### Opsi B (Produksi nyata) ? PostgreSQL / Supabase / Neon + environment variables
+Panduan lengkap ada di [`supabase/README.md`](./supabase/README.md). Ringkasnya:
+1. Siapkan project **Supabase** atau **Neon** dan salin connection string (Supabase: pooler port 6543 untuk `DATABASE_URL`, session/direct port 5432 untuk `DIRECT_URL`).
+2. Jalankan skema & seed idempotent dari folder `supabase/` (SQL Editor Supabase atau `psql`):
+   `schema.sql` ? `seed.sql` ? `seed-sales.sql` (atau `python scripts/export-supabase-sales.py` untuk batch 1.500 baris dari SQLite) ? **khusus Supabase** `rls.sql`.
+   Alternatif: `prisma migrate deploy` + `npm run db:seed` (pilih salah satu jalur, jangan dicampur).
+3. Salin `prisma/schema.postgresql.prisma` ? `prisma/schema.prisma` (provider PostgreSQL + `directUrl`), lalu `npx prisma generate`.
+4. Set di `.env` (Prisma CLI) dan `.env.local` (Next.js): `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET` (acak ?32 karakter).
+5. Di Vercel set env: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, opsional `AI_SERVICE_URL`, `NEXT_PUBLIC_APP_URL=https://shelfready-delta.vercel.app`, dan `SHOW_DEMO_ACCOUNTS="false"` bila akun demo tidak ingin ditampilkan. Login `/login` memakai JWT cookie sendiri ? tidak perlu callback URL NextAuth/OAuth. Build command tetap `prisma generate && next build`.
+6. Bila `DATABASE_URL` berisi PostgreSQL (`postgresql://?`), mode snapshot demo otomatis nonaktif dan Prisma memakai database eksternal tersebut (lihat `src/lib/prisma.ts`).
+   > **Penting:** jangan ubah `prisma/schema.prisma` menjadi PostgreSQL di branch demo tanpa mengisi env database di Vercel ? mode snapshot SQLite (`prisma/demo.db.gz`) hanya bekerja dengan Prisma SQLite.
 
 ### Opsi C — Layanan AI → Railway / Render
 - **Railway:** buat service dari repo yang sama dengan *root directory* `ai-service`.

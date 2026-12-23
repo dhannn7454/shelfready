@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
-import { SESSION_COOKIE, SESSION_TTL_HOURS_DEFAULT } from "./session-config";
+import { SESSION_COOKIE, SESSION_TTL_HOURS_DEFAULT, resolveAuthSecret } from "./session-config";
 import { isRole, type Role } from "./constants";
 
 export interface SessionUser {
@@ -29,14 +29,12 @@ interface SessionClaims {
   retailerId: string | null;
 }
 
-const DEV_FALLBACK_SECRET = "shelfready-dev-secret-jangan-dipakai-di-production-0001";
-
 function getSecret(): Uint8Array {
-  // Mode demo akademik: bila AUTH_SECRET tidak diset (mis. deployment Vercel tanpa env),
-  // gunakan secret fallback yang sama dengan middleware agar sesi demo tetap berfungsi.
+  // AUTH_SECRET -> NEXTAUTH_SECRET (alias) -> fallback demo. Lihat session-config.ts.
+  // Mode demo akademik: bila secret tidak diset (mis. deployment Vercel tanpa env),
+  // secret fallback yang sama dipakai middleware agar sesi demo tetap berfungsi.
   // Untuk penggunaan nyata, WAJIB set AUTH_SECRET acak minimal 32 karakter di environment.
-  const secret = process.env.AUTH_SECRET || DEV_FALLBACK_SECRET;
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(resolveAuthSecret());
 }
 
 export function getSessionTtlSeconds(): number {

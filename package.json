@@ -15,6 +15,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
+    "supabase:export-sales": "python scripts/export-supabase-sales.py",
     "ai:install": "python -m pip install -r ai-service/requirements.txt",
     "ai:train": "python ai-service/train.py",
     "ai:dev": "python -m uvicorn app:app --app-dir ai-service --host 127.0.0.1 --port 8000 --reload",

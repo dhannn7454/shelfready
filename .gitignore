@@ -64,3 +64,6 @@ yarn-error.log*
 /test-results/
 /playwright-report/
 /screenshots/
+
+# hasil ekspor SQL batch untuk Supabase/PostgreSQL (dibuat oleh scripts/export-supabase-sales.py)
+/supabase/generated/

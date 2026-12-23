@@ -587,6 +587,42 @@ Setelah panel "Isi otomatis" tampil di Vercel, login masih gagal (HTTP 500) kare
 
 ---
 
+## Tahap 14 — Fondasi Database PostgreSQL/Supabase Idempotent & Konfigurasi Environment
+
+### Permintaan Pengguna
+Menyiapkan fondasi database idempotent (Supabase/PostgreSQL) dan konfigurasi environment agar ShelfReady konsisten di lokal dan production: skema + seed aman diulang, aturan domain/akses, dukungan batch import histori penjualan, keputusan storage, `.env.example`/panduan `.env.local`, kompatibilitas login `/login` (tanpa HTTP 500), serta langkah verifikasi.
+
+### Keputusan
+- **Tidak mengganti database default repo.** `prisma/schema.prisma` tetap SQLite dan mode demo Vercel (`prisma/demo.db.gz`) tidak berubah, sehingga deployment demo tanpa env tetap berjalan. PostgreSQL/Supabase adalah jalur opsional yang terdokumentasi.
+- **Satu jalur provisioning per database:** file SQL di `supabase/` **atau** `prisma migrate`, tidak keduanya.
+- **Storage tidak dibuat** karena ShelfReady tidak memiliki fitur upload/lampiran (hanya ekspor CSV di memori). Keputusan & spesifikasi bucket bila kelak dibutuhkan ditulis di `supabase/README.md`.
+- **Kompatibilitas secret:** `AUTH_SECRET` tetap utama; `NEXTAUTH_SECRET` diterima sebagai alias bila `AUTH_SECRET` kosong; fallback demo dipertahankan. Aplikasi tidak memakai NextAuth/OAuth sehingga tidak ada callback URL.
+- **`DIRECT_URL`** ditambahkan ke `prisma/schema.postgresql.prisma` (`directUrl`) untuk mendukung PgBouncer Supabase (aplikasi port 6543, migrasi port 5432).
+
+### File Baru / Diubah
+- **Baru:** `supabase/schema.sql` — 9 tabel selaras `prisma/schema.postgresql.prisma`, `CREATE TABLE/INDEX IF NOT EXISTS`, CHECK domain via `DO` block, trigger `updated_at` (UTC), trigger transisi status pesanan (`enforce_order_status_transition`, salinan `order-state.ts`).
+- **Baru:** `supabase/seed.sql` — 12 produk, 40 retailer, 7 akun demo (bcrypt dari seed lokal; admin/manajer/retailer1–5), 14 pesanan contoh (seluruh 8 status), 26 item, 29 notifikasi, metrik `shelfready-gbr-20261221` (details_json asli), 12 prediksi. Master `ON CONFLICT … DO UPDATE`; anak memakai ID deterministik + resolusi FK lewat natural key; orders/items/notifications `DO NOTHING`.
+- **Baru:** `supabase/seed-sales.sql` — 175.200 baris `sales_logs` via `generate_series` × 40 × 12 (deterministik, `ON CONFLICT DO NOTHING`; ~3% stockout, ~8% overstock). Angka KPI-nya tidak diklaim identik dengan laporan.
+- **Baru:** `supabase/rls.sql` — khusus Supabase: RLS 9 tabel, cabut grant `anon`, batasi kolom `users` (tanpa `password_hash`), fungsi `sr_current_*`, policy per role (retailer hanya miliknya; admin tidak bisa set `Diterima`/`Dibatalkan`; manajer read-only).
+- **Baru:** `supabase/README.md` — panduan provisioning Supabase/Neon, `.env` vs `.env.local`, env Vercel, matriks kompatibilitas login/snapshot, keputusan storage, troubleshooting, verifikasi.
+- **Baru:** `scripts/export-supabase-sales.py` (+ npm script `supabase:export-sales`) — ekspor `sales_logs` dari SQLite (`.db`/`.db.gz`) ke file SQL batch 1.500 baris di `supabase/generated/` (gitignored), `ON CONFLICT DO NOTHING`.
+- **Diubah:** `.env.example` (bagian Supabase, `DIRECT_URL`, `NEXTAUTH_SECRET` alias), `.gitignore` (`/supabase/generated/`), `prisma/schema.postgresql.prisma` (`directUrl`), `src/lib/session-config.ts` (`DEV_FALLBACK_SECRET`, `resolveAuthSecret()`), `src/lib/auth.ts` & `src/middleware.ts` (memakai resolver yang sama), `package.json`, `README.md` (Variabel Lingkungan, Opsi B, daftar dokumentasi).
+
+### Hasil Verifikasi
+- **PGlite (PostgreSQL 16 WASM) — 2 putaran:** `schema.sql` + `seed.sql` dua kali → jumlah baris identik (40/12/7/14/26/29/12/1). `seed-sales.sql` dua kali → 175.200 baris tetap (putaran kedua 0 baris baru); stockout 2,96%, overstock 7,99%.
+- **Trigger & CHECK:** `updated_at` berubah; `Disetujui → Dikirim` legal diterima; `Diajukan → Diterima` dan `Diterima → Dibatalkan` ditolak; role/qty/status tidak valid ditolak CHECK.
+- **RLS (stub `auth.jwt()`):** retailer1 melihat 8 order & hanya `RTL-001`; retailer2 3 order & hanya `RTL-002`; admin 14 order & 7 user; `password_hash` ditolak untuk `authenticated`; retailer1 tidak bisa update order retailer2 (0 baris) dan tidak bisa approve order sendiri; retailer1 bisa konfirmasi `Diterima` atas order `Dikirim` miliknya; admin tidak bisa set `Diterima`; `anon` tidak melihat apa pun.
+- **Export batch:** 175.200 baris → 117 file @1.500 baris; satu batch diterapkan dua kali di PGlite tetap 1.500 baris (valid & idempotent).
+- **Belum diuji** terhadap project Supabase/Neon sungguhan (tidak ada kredensial) — langkah verifikasinya ada di `supabase/README.md` bagian 8.
+- **Regresi aplikasi:** `tsc --noEmit`, `eslint .`, 36 unit test, dan verifikasi login/RBAC/KPI pada server lokal dijalankan ulang setelah perubahan `session-config.ts`/`auth.ts`/`middleware.ts` (lihat ringkasan di jawaban).
+
+### Batasan
+- `seed-sales.sql` adalah simulasi ringkas; angka KPI berbeda dari laporan UAS. Untuk data identik gunakan `prisma/seed.ts` di PostgreSQL atau export batch.
+- RLS memetakan identitas dari klaim email JWT Supabase Auth; aplikasi saat ini tidak memakai Supabase Auth sehingga RLS berfungsi sebagai default-deny untuk anon key, sedangkan otorisasi aplikasi tetap di backend.
+- Mengganti `prisma/schema.prisma` ke PostgreSQL di `main` tanpa mengisi env database Vercel akan mematikan mode demo snapshot — didokumentasikan sebagai peringatan.
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |

@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
-import { SESSION_COOKIE } from "@/lib/session-config";
+import { SESSION_COOKIE, resolveAuthSecret } from "@/lib/session-config";
 import { ROLE_HOME, isRole, type Role } from "@/lib/constants";
 import { isProtectedPath, roleForProtectedPath } from "@/lib/rbac";
 
 function getSecret(): Uint8Array {
-  const secret = process.env.AUTH_SECRET || "shelfready-dev-secret-jangan-dipakai-di-production-0001";
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(resolveAuthSecret());
 }
 
 async function readRoleFromToken(token: string | undefined): Promise<Role | null> {
