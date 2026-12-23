@@ -513,11 +513,14 @@ export function OrderClient() {
                 </p>
                 <SourceBadge source={allFallback ? "fallback" : "model"} />
               </div>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-500">
-                {allFallback
-                  ? `AI belum bisa dihubungi${meta.fallbackReason ? ` (${meta.fallbackReason})` : ""}, jadi angka di bawah memakai perkiraan sederhana dari rata-rata penjualan 4 minggu terakhir. Anda tetap bisa mengubah jumlahnya.`
-                  : AI_PURPOSE_TEXT}
-              </p>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-500">{AI_PURPOSE_TEXT}</p>
+              {allFallback ? (
+                <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-amber-700/90">
+                  Saat ini layanan AI belum bisa dihubungi
+                  {meta.fallbackReason ? ` (${meta.fallbackReason})` : ""}, jadi angka di bawah memakai perkiraan sederhana dari rata-rata penjualan 4
+                  minggu terakhir. Anda tetap bisa mengubah jumlahnya.
+                </p>
+              ) : null}
             </div>
           </div>
           <Button type="button" onClick={applyAllAi} className="shrink-0" disabled={products.length === 0 || submitting !== null}>
