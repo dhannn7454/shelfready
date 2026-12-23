@@ -730,6 +730,33 @@ Menambahkan musik latar dari video YouTube `https://youtu.be/e9FyikwA8LY` ke apl
 
 ---
 
+## Tahap 19 — Fitur Retailer: Penjelasan AI Berbasis Stok, Undo Pemesanan, & Penyederhanaan Teks
+
+### Permintaan Pengguna
+1. Tambah penjelasan AI kenapa produk ditambahkan ke daftar pesanan (deskripsi stok).
+2. Tambah fitur **undo pemesanan**.
+3. Hapus teks "Prediksi permintaan 7 hari ke depan sudah dihitung dari histori penjualan dan stok toko Anda…" dan "Pilih produk, gunakan rekomendasi AI sebagai panduan…".
+4. Ganti teks rumus "Prediksi kebutuhan 7 hari + stok pengaman 15% − stok saat ini, dibulatkan ke kelipatan isi kemasan… Model … · respons … ms · dasar prediksi …" dengan penjelasan sederhana **kenapa AI ada di aplikasi ini**.
+
+### Perubahan
+- **`src/lib/ai-copy.ts` (baru):** `AI_PURPOSE_TEXT` (penjelasan lengkap bahasa sederhana) & `AI_PURPOSE_SHORT` (versi satu kalimat).
+- **`src/app/retailer/order/order-client.tsx`:**
+  - `stockFact(product, qty)` menyusun penjelasan berbasis stok: "Stok tersisa N unit (cukup sekitar X hari), sedangkan prediksi kebutuhan 7 hari Y unit ditambah stok pengaman Z unit. Karena itu AI menyarankan N unit agar stok tidak habis." (atau "belum menyarankan pesanan tambahan" bila stok cukup; mencatat bila jumlah diubah manual).
+  - Ringkasan Pesanan (tampilan kartu & tabel) menampilkan blok **"Kenapa AI menyarankan ini?"** + alasan lengkap dari model untuk setiap produk yang masuk daftar pesanan.
+  - Banner halaman memakai `AI_PURPOSE_TEXT`; subtitle lama dihapus; teks rumus/model/latency/dasar prediksi dihapus.
+  - **Undo pemesanan:** setelah "Ajukan Pesanan", toast (10 dtk) menampilkan tombol **Urungkan** → membatalkan order (`cancel`) lalu mengembalikan produk + tanggal ke halaman Buat Pesanan via `src/lib/undo-order.ts` (snapshot `sessionStorage`), dengan toast "Pesanan … telah diurungkan". Toast "Gunakan Rekomendasi AI" juga punya aksi **Urungkan** untuk memulihkan keranjang sebelumnya.
+- **`src/app/retailer/orders/orders-client.tsx`:** tombol **"Urungkan Pemesanan"** di detail riwayat (menggantikan "Batalkan") → membatalkan order, menyimpan snapshot produk, lalu mengarahkan ke `/retailer/order` dengan daftar pesanan siap diajukan ulang; tombol "Pesan Lagi" juga mengisi keranjang dari order lama.
+- **`src/lib/undo-order.ts` (baru):** util snapshot undo (simpan/baca/bersihkan) + penanda notice sekali tampil.
+- **`src/app/retailer/page.tsx`:** paragraf hero lama dihapus; keterangan bagian "Rekomendasi AI untuk Anda" diganti `AI_PURPOSE_SHORT`.
+
+### Verifikasi
+- `tsc --noEmit`, `eslint`, `npm run build` lulus; 36 unit test lulus.
+- Playwright lokal (Edge headless, dua alur undo) — **24/24 lulus**: teks lama hilang di beranda & Buat Pesanan; `AI_PURPOSE_TEXT/SHORT` tampil; 8 produk rekomendasi memiliki blok "Kenapa AI menyarankan ini?" yang menyebut stok tersisa, prediksi 7 hari, stok pengaman, jumlah disarankan (kartu & tabel); Ajukan → toast **Urungkan** → order `Dibatalkan` & keranjang 8 produk + tanggal pulih; ajukan ulang → **Urungkan Pemesanan** dari Riwayat → kembali ke Buat Pesanan dengan keranjang pulih; tanpa error console. Order uji (`SR-2026-0425..0430`) dihapus lagi sehingga daftar admin tetap **5 order**.
+- Catatan: alasan dinamis dari layanan AI (`rec.reason`) tetap dapat menyebut istilah "stok pengaman 15% / kelipatan kemasan" sebagai penjelasan model; teks statis rumus di halaman sudah diganti penjelasan sederhana.
+- Diverifikasi ulang di Vercel setelah deploy.
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |

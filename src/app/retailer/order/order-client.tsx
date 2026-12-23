@@ -37,6 +37,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApi } from "@/lib/hooks";
+import { AI_PURPOSE_TEXT } from "@/lib/ai-copy";
+import { claimUndoNotice, clearUndoOrderSnapshot, peekUndoOrderSnapshot, saveUndoOrderSnapshot } from "@/lib/undo-order";
 import { addDays, formatDateId, todayWIB } from "@/lib/date";
 import { CATEGORY_LABEL, MAX_QTY_PER_ITEM, PRODUCT_CATEGORIES, type ProductCategory } from "@/lib/constants";
 import { formatKrat, formatNumber, formatPercent, formatRupiah } from "@/lib/format";
@@ -116,6 +118,20 @@ function CatalogSkeleton() {
   );
 }
 
+/** Penjelasan sederhana berbasis stok: kenapa AI menyarankan (atau tidak menyarankan) produk ini. */
+function stockFact(product: CatalogProduct, qty: number): string {
+  const rec = product.recommendation;
+  const perDay = rec.predictedDemand7d / 7;
+  const daysCover = perDay > 0 ? Math.max(0, Math.floor(product.stock / perDay)) : 0;
+  const stockText = product.stock <= 0 ? "Stok sedang habis (0 unit)" : `Stok tersisa ${formatNumber(product.stock)} unit (cukup sekitar ${daysCover} hari)`;
+  const needText = `prediksi kebutuhan 7 hari ${formatNumber(rec.predictedDemand7d, 1)} unit`;
+  const adjustText = qty !== rec.recommendedQty ? ` Jumlah di daftar pesanan ini Anda ubah menjadi ${formatNumber(qty)} unit.` : "";
+  if (rec.recommendedQty > 0) {
+    return `${stockText}, sedangkan ${needText} ditambah stok pengaman ${formatNumber(rec.safetyStock, 1)} unit. Karena itu AI menyarankan ${formatNumber(rec.recommendedQty)} unit agar stok tidak habis.${adjustText}`;
+  }
+  return `${stockText} dan masih cukup untuk ${needText}. AI belum menyarankan pesanan tambahan untuk produk ini.${adjustText}`;
+}
+
 export function OrderClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -155,6 +171,29 @@ export function OrderClient() {
     setCart(next);
     setDate(editOrder.requestedDate >= minDate ? editOrder.requestedDate : minDate);
   }, [isEditMode, editOrder, minDate]);
+
+  // Pulihkan daftar pesanan setelah pengguna menekan "Urungkan" pada pesanan yang diajukan/dibatalkan.
+  // Ditunggu sampai katalog produk siap; snapshot dipertahankan sebentar agar tahan terhadap mount ulang.
+  useEffect(() => {
+    if (isEditMode || products.length === 0) return;
+    const snapshot = peekUndoOrderSnapshot();
+    if (!snapshot) return;
+    setCart((prev) => (Object.keys(prev).length === 0 ? snapshot.cart : prev));
+    if (snapshot.requestedDate >= minDate && snapshot.requestedDate <= maxDate) {
+      setDate((prev) => (prev === addDays(today, 2) ? snapshot.requestedDate : prev));
+    }
+    setFormError(null);
+    setDateError(null);
+    if (claimUndoNotice()) {
+      toast.info(
+        snapshot.orderNo
+          ? `Pesanan ${snapshot.orderNo} telah diurungkan. Produk dikembalikan ke daftar pesanan — silakan tinjau lalu ajukan ulang.`
+          : "Produk dikembalikan ke daftar pesanan — silakan tinjau lalu ajukan ulang."
+      );
+    }
+    const timer = window.setTimeout(() => clearUndoOrderSnapshot(), 4000);
+    return () => window.clearTimeout(timer);
+  }, [isEditMode, products.length, minDate, maxDate, today]);
 
   // Sorot produk yang dipilih dari beranda
   useEffect(() => {
@@ -196,6 +235,7 @@ export function OrderClient() {
 
   function setQty(productId: string, raw: number) {
     if (!Number.isFinite(raw)) return;
+    clearUndoOrderSnapshot();
     const qty = Math.min(MAX_QTY_PER_ITEM, Math.max(0, Math.trunc(raw)));
     setCart((prev) => {
       const next = { ...prev };
@@ -207,6 +247,7 @@ export function OrderClient() {
   }
 
   function removeItem(productId: string) {
+    clearUndoOrderSnapshot();
     setCart((prev) => {
       const next = { ...prev };
       delete next[productId];
@@ -215,15 +256,26 @@ export function OrderClient() {
   }
 
   function applyAllAi() {
+    clearUndoOrderSnapshot();
     if (!recProducts.length) {
       toast.info("Tidak ada produk yang direkomendasikan untuk dipesan saat ini.");
       return;
     }
+    const previousCart = { ...cart };
+    const hadItems = Object.keys(previousCart).length > 0;
     const next: Record<string, number> = {};
     for (const p of recProducts) next[p.id] = p.recommendation.recommendedQty;
     setCart(next);
     setFormError(null);
-    toast.success(`Rekomendasi AI diterapkan untuk ${recProducts.length} produk (${formatNumber(recProducts.reduce((s, p) => s + p.recommendation.recommendedQty, 0))} unit). Anda tetap dapat menyesuaikan jumlah.`);
+    toast.success(`Rekomendasi AI diterapkan untuk ${recProducts.length} produk (${formatNumber(recProducts.reduce((s, p) => s + p.recommendation.recommendedQty, 0))} unit). Anda tetap dapat menyesuaikan jumlah.`, hadItems ? {
+      action: {
+        label: "Urungkan",
+        onClick: () => {
+          setCart(previousCart);
+          toast.info("Daftar pesanan dikembalikan seperti sebelumnya.");
+        },
+      },
+    } : undefined);
   }
 
   function validateBeforeSubmit(): boolean {
@@ -261,6 +313,7 @@ export function OrderClient() {
   async function saveDraft() {
     if (submitting) return;
     if (!validateBeforeSubmit()) return;
+    clearUndoOrderSnapshot();
     setSubmitting("draft");
     try {
       const res = await fetch("/api/retailer/orders", {
@@ -286,10 +339,34 @@ export function OrderClient() {
     setConfirmOpen(true);
   }
 
+  /** Batalkan pesanan yang baru diajukan lalu kembalikan produknya ke daftar pesanan (undo). */
+  async function undoSubmitted(orderId: string, orderNo: string, snapshot: { cart: Record<string, number>; requestedDate: string }) {
+    try {
+      const response = await fetch(`/api/retailer/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel" }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error ?? "Gagal mengurungkan pesanan.");
+      saveUndoOrderSnapshot({ cart: snapshot.cart, requestedDate: snapshot.requestedDate, orderNo });
+      toast.success(`Pesanan ${orderNo} diurungkan. Produk dikembalikan ke daftar pesanan.`);
+      router.push("/retailer/order");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mengurungkan pesanan.");
+    }
+  }
+
   async function confirmSubmit() {
     if (submitting) return;
+    clearUndoOrderSnapshot();
     setSubmitting("confirm");
     try {
+      const snapshot = { cart: { ...cart }, requestedDate: date };
+      const toastOptions = (orderId: string, orderNo: string) => ({
+        duration: 10000,
+        action: { label: "Urungkan", onClick: () => void undoSubmitted(orderId, orderNo, snapshot) },
+      });
       if (isEditMode && editOrder) {
         // Draft yang diubah lalu diajukan: PATCH submit sekaligus menyimpan perubahan
         const response = await fetch(`/api/retailer/orders/${editOrder.id}`, {
@@ -299,8 +376,8 @@ export function OrderClient() {
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) throw new Error(payload?.error ?? "Gagal mengajukan pesanan.");
-        toast.success(`Pesanan ${payload.order.orderNo} berhasil diajukan dan menunggu persetujuan admin.`);
-        router.push(`/retailer/orders?order=${payload.order.id}`);
+        toast.success(`Pesanan ${payload.order.orderNo} berhasil diajukan dan menunggu persetujuan admin.`, toastOptions(payload.order.id, payload.order.orderNo));
+        router.push("/retailer/orders");
       } else {
         const response = await fetch("/api/retailer/orders", {
           method: "POST",
@@ -309,8 +386,8 @@ export function OrderClient() {
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) throw new Error(payload?.error ?? "Gagal mengajukan pesanan.");
-        toast.success(`Pesanan ${payload.order.orderNo} berhasil diajukan dan menunggu persetujuan admin.`);
-        router.push(`/retailer/orders?order=${payload.order.id}`);
+        toast.success(`Pesanan ${payload.order.orderNo} berhasil diajukan dan menunggu persetujuan admin.`, toastOptions(payload.order.id, payload.order.orderNo));
+        router.push("/retailer/orders");
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal mengajukan pesanan.";
@@ -391,11 +468,9 @@ export function OrderClient() {
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title">{isEditMode ? "Ubah Pesanan" : "Buat Pesanan"}</h1>
-          <p className="page-subtitle max-w-2xl">
-            {isEditMode
-              ? "Sesuaikan jumlah produk atau tanggal pengiriman, lalu simpan perubahan."
-              : "Pilih produk, gunakan rekomendasi AI sebagai panduan, lalu tentukan tanggal pengiriman yang Anda inginkan."}
-          </p>
+          {isEditMode ? (
+            <p className="page-subtitle max-w-2xl">Sesuaikan jumlah produk atau tanggal pengiriman, lalu simpan perubahan.</p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{products.length} produk aktif</Badge>
@@ -440,11 +515,8 @@ export function OrderClient() {
               </div>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-500">
                 {allFallback
-                  ? `Layanan AI tidak dapat dihubungi${meta.fallbackReason ? ` (${meta.fallbackReason})` : ""}. Angka di bawah dihitung dari rata-rata penjualan 28 hari terakhir — tetap dapat Anda sesuaikan.`
-                  : `Prediksi kebutuhan 7 hari + stok pengaman 15% − stok saat ini, dibulatkan ke kelipatan isi kemasan. ${recProducts.length} dari ${products.length} produk disarankan dipesan.`}
-              </p>
-              <p className="mt-1 text-[11px] text-neutral-400">
-                {allFallback ? "Model: baseline-ma4-fallback" : `Model: ${meta.modelVersion}`} · respons {meta.latencyMs} ms · dasar prediksi {formatDateId(meta.asOfDate)}
+                  ? `AI belum bisa dihubungi${meta.fallbackReason ? ` (${meta.fallbackReason})` : ""}, jadi angka di bawah memakai perkiraan sederhana dari rata-rata penjualan 4 minggu terakhir. Anda tetap bisa mengubah jumlahnya.`
+                  : AI_PURPOSE_TEXT}
               </p>
             </div>
           </div>
@@ -851,24 +923,37 @@ export function OrderClient() {
                   }
                 />
               ) : (
-                <ul className="scrollbar-slim -mx-1 max-h-[250px] space-y-1 overflow-y-auto px-1">
+                <ul className="scrollbar-slim -mx-1 max-h-[360px] space-y-1 overflow-y-auto px-1">
                   {selected.map(({ product, qty }) => (
-                    <li key={product.id} className="flex items-center gap-2.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-neutral-50">
-                      <div className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg" style={{ background: productBackdrop(product) }}>
-                        <ProductVisual product={product} uid={`sum-${product.sku}`} className="h-10" />
+                    <li key={product.id} className="rounded-xl px-1.5 py-2 transition-colors hover:bg-neutral-50">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg" style={{ background: productBackdrop(product) }}>
+                          <ProductVisual product={product} uid={`sum-${product.sku}`} className="h-10" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[12.5px] font-semibold text-brand-ink">{product.name}</p>
+                          <p className="mt-0.5 text-[11px] text-neutral-400">
+                            {qty} × {formatRupiah(product.price)}
+                            {qty !== product.recommendation.recommendedQty ? <span className="text-amber-600"> · disesuaikan</span> : <span className="text-emerald-600"> · sesuai AI</span>}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-xs font-bold text-brand-ink">{formatRupiah(qty * product.price)}</p>
+                          <button type="button" onClick={() => removeItem(product.id)} aria-label={`Hapus ${product.name} dari pesanan`} className="ml-auto mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-neutral-400 transition-colors hover:text-rose-600">
+                            <Trash2 className="h-3 w-3" /> Hapus
+                          </button>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] font-semibold text-brand-ink">{product.name}</p>
-                        <p className="mt-0.5 text-[11px] text-neutral-400">
-                          {qty} × {formatRupiah(product.price)}
-                          {qty !== product.recommendation.recommendedQty ? <span className="text-amber-600"> · disesuaikan</span> : <span className="text-emerald-600"> · sesuai AI</span>}
+                      <div className="mt-2 ml-[46px] rounded-lg border border-brand-red/10 bg-brand-cream/60 px-2.5 py-2">
+                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-neutral-600">
+                          <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-brand-red" />
+                          <span>
+                            <strong className="font-semibold text-brand-deep">Kenapa AI menyarankan ini?</strong> {stockFact(product, qty)}
+                          </span>
                         </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-xs font-bold text-brand-ink">{formatRupiah(qty * product.price)}</p>
-                        <button type="button" onClick={() => removeItem(product.id)} aria-label={`Hapus ${product.name} dari pesanan`} className="ml-auto mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-neutral-400 transition-colors hover:text-rose-600">
-                          <Trash2 className="h-3 w-3" /> Hapus
-                        </button>
+                        <p className="mt-1 pl-[18px] text-[10.5px] leading-relaxed text-neutral-500 line-clamp-2" title={product.recommendation.reason}>
+                          {product.recommendation.reason}
+                        </p>
                       </div>
                     </li>
                   ))}
@@ -1033,6 +1118,10 @@ export function OrderClient() {
                       <p className="text-[11px] text-neutral-400">
                         {product.unitSize} · {formatRupiah(product.price)}/unit
                         {qty !== product.recommendation.recommendedQty ? <span className="text-amber-600"> · AI: {product.recommendation.recommendedQty}</span> : <span className="text-emerald-600"> · sesuai AI</span>}
+                      </p>
+                      <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-neutral-500">
+                        <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-brand-red" />
+                        <span>{stockFact(product, qty)}</span>
                       </p>
                     </TableCell>
                     <TableCell className="text-center font-semibold">{formatNumber(qty)}</TableCell>

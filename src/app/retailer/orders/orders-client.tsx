@@ -18,6 +18,7 @@ import {
   Send,
   ShoppingCart,
   Truck,
+  Undo2,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -39,6 +40,7 @@ import { formatDateId, formatDateTimeId, todayWIB } from "@/lib/date";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { apiRequest, useApi } from "@/lib/hooks";
 import { notifyNotificationsChanged } from "@/lib/nav";
+import { saveUndoOrderSnapshot } from "@/lib/undo-order";
 import type { OrderDTO } from "@/types";
 
 interface OrdersResponse {
@@ -130,8 +132,18 @@ export function OrdersClient() {
     });
     updateOrderInList(res.order);
     notifyNotificationsChanged();
+    if (action === "cancel") {
+      // Undo pemesanan: batalkan order lalu kembalikan produknya ke halaman Buat Pesanan.
+      const cart: Record<string, number> = {};
+      for (const item of res.order.items) cart[item.productId] = item.qtyOrdered;
+      saveUndoOrderSnapshot({ cart, requestedDate: res.order.requestedDate, orderNo: res.order.orderNo });
+      toast.success(`Pesanan ${res.order.orderNo} diurungkan. Produk dikembalikan ke daftar pesanan agar bisa diubah lalu diajukan ulang.`, { duration: 7000 });
+      setConfirm(null);
+      setDetail(null);
+      router.push("/retailer/order");
+      return;
+    }
     if (action === "submit") toast.success(`Pesanan ${res.order.orderNo} berhasil diajukan dan menunggu persetujuan admin.`);
-    if (action === "cancel") toast.success(`Pesanan ${res.order.orderNo} telah dibatalkan.`);
     if (action === "receive") toast.success(`Terima kasih! Pesanan ${res.order.orderNo} dikonfirmasi telah diterima.`);
     void refetch();
   }
@@ -452,12 +464,19 @@ export function OrdersClient() {
                   ) : null}
                   {CANCELLABLE.includes(detail.status) ? (
                     <Button type="button" variant="outline" size="sm" onClick={() => setConfirm("cancel")} className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700">
-                      <XCircle className="h-3.5 w-3.5" /> Batalkan
+                      <Undo2 className="h-3.5 w-3.5" /> Urungkan Pemesanan
                     </Button>
                   ) : null}
                   {!EDITABLE.includes(detail.status) && detail.status !== "Dikirim" ? (
                     <Button type="button" variant="outline" size="sm" asChild>
-                      <Link href="/retailer/order">
+                      <Link
+                        href="/retailer/order"
+                        onClick={() => {
+                          const cart: Record<string, number> = {};
+                          for (const item of detail.items) cart[item.productId] = item.qtyOrdered;
+                          saveUndoOrderSnapshot({ cart, requestedDate: detail.requestedDate, orderNo: detail.orderNo });
+                        }}
+                      >
                         <RotateCcw className="h-3.5 w-3.5" /> Pesan Lagi
                       </Link>
                     </Button>
@@ -481,9 +500,9 @@ export function OrdersClient() {
               <ConfirmDialog
                 open={confirm === "cancel"}
                 onOpenChange={(open) => !open && setConfirm(null)}
-                title="Batalkan pesanan ini?"
-                description={`Pesanan ${detail.orderNo} akan dibatalkan dan tidak diproses admin. Tindakan ini tidak dapat diurungkan.`}
-                confirmLabel="Ya, Batalkan"
+                title="Urungkan pemesanan ini?"
+                description={`Pesanan ${detail.orderNo} akan dibatalkan dan seluruh produknya dikembalikan ke daftar pesanan. Anda bisa mengubah jumlah atau tanggal kirim, lalu mengajukannya ulang sebagai pesanan baru.`}
+                confirmLabel="Ya, Urungkan"
                 variant="destructive"
                 onConfirm={() => runAction("cancel")}
               />

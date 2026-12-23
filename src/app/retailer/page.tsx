@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonCard, SkeletonChart } from "@/components/ui/skeleton";
 import { useApi } from "@/lib/hooks";
+import { AI_PURPOSE_SHORT } from "@/lib/ai-copy";
 import { formatDateId, formatDateTimeId, todayWIB } from "@/lib/date";
 import { formatKrat, formatNumber, formatPercentValue, formatRupiah, greetingByHour, retailerTypeLabel } from "@/lib/format";
 import { WaveDivider, Bubbles } from "@/components/brand/logo";
@@ -210,9 +211,6 @@ export default function RetailerDashboardPage() {
               Stok Terjaga,
               <br className="hidden sm:block" /> Bisnis Lebih Segar.
             </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
-              Prediksi permintaan 7 hari ke depan sudah dihitung dari histori penjualan dan stok toko Anda. Tinjau rekomendasinya, lalu ajukan pesanan dalam hitungan menit.
-            </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button variant="white" size="lg" asChild className="group">
                 <Link href="/retailer/order">
@@ -408,8 +406,8 @@ export default function RetailerDashboardPage() {
                 <h2 className="section-title">Rekomendasi AI untuk Anda</h2>
                 <SourceBadge source={rec.source} />
               </div>
-              <p className="mt-1 text-xs text-neutral-400">
-                Prediksi kebutuhan 7 hari + stok pengaman 15% âˆ’ stok saat ini Â· {rec.modelVersion} Â· {rec.latencyMs} ms
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-400">
+                {AI_PURPOSE_SHORT}
               </p>
             </div>
             <Button variant="ghost" size="sm" asChild className="self-start text-brand-red hover:bg-brand-red/5 hover:text-brand-deep">
