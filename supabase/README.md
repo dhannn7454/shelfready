@@ -5,6 +5,7 @@ Semua data adalah **simulasi akademik** — bukan data resmi The Coca-Cola Compa
 
 | File | Isi | Wajib? |
 | --- | --- | --- |
+| `setup-supabase.sql` | **Gabungan siap tempel satu kali** di Supabase SQL Editor: `schema.sql` + `seed.sql` + `seed-sales.sql` + `rls.sql` (tanpa komentar/baris kosong). | Paling praktis untuk Supabase |
 | `schema.sql` | 9 tabel (`retailers`, `products`, `users`, `orders`, `order_items`, `sales_logs`, `notifications`, `predictions`, `model_metrics`), index, CHECK domain, trigger `updated_at`, trigger transisi status pesanan. Portabel untuk PostgreSQL (Neon/Railway/Supabase). | Ya |
 | `seed.sql` | 12 SKU, 40 retailer, 7 akun demo, 14 pesanan contoh (semua status), 26 item, 29 notifikasi, metrik model `shelfready-gbr-20261221`, 12 prediksi. Upsert `ON CONFLICT`. | Ya |
 | `seed-sales.sql` | 175.200 baris `sales_logs` (40 × 12 × 365 hari) via `generate_series`, deterministik & idempotent. | Opsional (disarankan untuk demo penuh) |
