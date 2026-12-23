@@ -143,9 +143,6 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
         <div className="relative z-10 flex h-full flex-col justify-between lg:pr-[460px] xl:pr-[510px]">
           <div className="flex items-center justify-between gap-4 p-8 pb-0 xl:p-12 xl:pb-0">
             <BrandLogo href="/login" variant="light" subtitle="Predictive Ordering" />
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/85 backdrop-blur-sm">
-              Academic Project · Simulated Data
-            </span>
           </div>
 
           <div className="grid flex-1 items-center gap-6 px-8 py-6 xl:px-12">
@@ -421,10 +418,6 @@ export function LoginView({ showDemo }: { showDemo: boolean }) {
                   );
                 })}
               </ul>
-
-              <p className="mt-3 border-t border-neutral-200 pt-2.5 text-[10.5px] leading-relaxed text-neutral-500">
-                Hanya untuk penilaian proyek — data simulasi, bukan untuk produksi.
-              </p>
             </div>
           )}
         </motion.div>

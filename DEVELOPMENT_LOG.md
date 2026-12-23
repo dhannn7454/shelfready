@@ -757,6 +757,21 @@ Menambahkan musik latar dari video YouTube `https://youtu.be/e9FyikwA8LY` ke apl
 
 ---
 
+## Tahap 20 — Halaman Login: Menghapus Dua Teks Penanda (Permintaan Pengguna)
+
+### Permintaan Pengguna
+Menghapus tulisan **"Academic Project · Simulated Data"** (badge di panel hero kiri) dan **"Hanya untuk penilaian proyek — data simulasi, bukan untuk produksi."** (catatan di bawah panel AKUN DEMO).
+
+### Perubahan
+- `src/app/login/login-view.tsx`: badge "Academic Project · Simulated Data" di header hero dihapus; paragraf catatan di bawah daftar akun demo dihapus.
+- Footer disclaimer global `DISCLAIMER` ("ShelfReady — Academic Project | Simulated Data | Not an Official Coca-Cola Platform.") **tetap dipertahankan** sesuai aturan AGENTS.md/PRD (tampil di bawah hero desktop, bawah kartu mobile, dan footer situs).
+
+### Verifikasi
+- `tsc --noEmit`, `npm run build`, Playwright lokal **5/5 lulus**: kedua teks hilang, panel AKUN DEMO/DATA DUMMY tetap ada, footer disclaimer global tetap ada, "Isi otomatis" retailer tetap berfungsi, tanpa error console.
+- Diverifikasi ulang di Vercel setelah deploy (`login-text-cleanup-check.py`).
+
+---
+
 ## Lampiran — Pemeriksaan Kesesuaian PRD
 
 | Kebutuhan PRD | Status | Bukti |
